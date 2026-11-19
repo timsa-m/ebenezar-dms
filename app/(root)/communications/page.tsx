@@ -40,7 +40,7 @@ export default async function CommunicationsPage() {
   return (
     <section className="home-content">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <header className="page-header">
+        <header className="page-header" data-tour="communications-header">
           <HeaderBox
             title="Communication Logs"
             subtext="Logs of all client messages and delivery status."
@@ -48,7 +48,7 @@ export default async function CommunicationsPage() {
         </header>
 
         {/* The functional New Message / Log Button Component */}
-        <div className="mt-4 md:mt-0">
+        <div className="mt-4 md:mt-0" data-tour="communications-sms-btn">
           <CommunicationManager clients={clientOptions} />
         </div>
       </div>
@@ -78,7 +78,9 @@ export default async function CommunicationsPage() {
             <div className="h-4" />
 
             {/* Data Table */}
-            <CommunicationsTable notifications={notifications} />
+            <div data-tour="communications-logs">
+              <CommunicationsTable notifications={notifications} />
+            </div>
 
           </div>
         </div>

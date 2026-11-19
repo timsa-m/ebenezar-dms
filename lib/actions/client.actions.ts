@@ -94,6 +94,92 @@ export const createClient = async (clientData: any) => {
   }
 };
 
+export const quickCreateClient = async (clientData: {
+  firstName: string;
+  lastName: string;
+  nationalId: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+}) => {
+  try {
+    const supabase = createSupabaseAdminClient();
+    const firstName = (clientData.firstName || '').trim().toUpperCase();
+    const lastName = (clientData.lastName || '').trim().toUpperCase();
+    const fullName = `${firstName} ${lastName}`.trim();
+    const nationalId = clientData.nationalId ? String(clientData.nationalId).trim() : '';
+    const phone = clientData.phone ? String(clientData.phone).trim() : null;
+    const email = clientData.email ? String(clientData.email).trim() : null;
+    const address = clientData.address ? String(clientData.address).trim().toUpperCase() : null;
+
+    if (!firstName || !lastName) {
+      return { success: false, error: 'First name and last name are required.' };
+    }
+    if (!nationalId) {
+      return { success: false, error: 'National ID / Passport number is required.' };
+    }
+
+    // Check if client with this national ID already exists
+    const { data: existing } = await supabase
+      .from('clients')
+      .select('id, full_name, client_id_number, phone, email, notes')
+      .eq('client_id_number', nationalId)
+      .maybeSingle();
+
+    if (existing) {
+      const existingClient = mapClientRow(existing);
+      return {
+        success: false,
+        error: `A client with National ID ${nationalId} already exists (${existing.full_name}).`,
+        existingClient: {
+          $id: existingClient.$id,
+          firstName: existingClient.firstName,
+          lastName: existingClient.lastName,
+          nationalId: existingClient.nationalId,
+          phone: existingClient.phone,
+        },
+      };
+    }
+
+    const { data, error } = await supabase
+      .from('clients')
+      .insert({
+        full_name: fullName,
+        client_id_number: nationalId,
+        email,
+        phone,
+        notes: address,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return { success: false, error: error.message || 'Failed to register client.' };
+    }
+
+    try {
+      revalidatePath('/clients');
+      revalidatePath('/loans/create');
+      revalidatePath('/');
+    } catch {}
+
+    const mapped = mapClientRow(data);
+    return {
+      success: true,
+      client: {
+        $id: mapped.$id,
+        firstName: mapped.firstName,
+        lastName: mapped.lastName,
+        nationalId: mapped.nationalId,
+        phone: mapped.phone,
+      },
+    };
+  } catch (err: any) {
+    console.error('Error in quickCreateClient:', err);
+    return { success: false, error: err?.message || 'An unexpected error occurred.' };
+  }
+};
+
 export const getClients = async () => {
   try {
     const supabase = createSupabaseAdminClient();

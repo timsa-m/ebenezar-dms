@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { numberToWords } from '@/lib/number-to-words';
 import { updateVehicleContractDetails } from '@/lib/actions/contract.actions';
@@ -21,8 +22,30 @@ export default function SaleAgreementDocument({
   backHref = '/loans',
   allowEdit = true,
 }: SaleAgreementDocumentProps) {
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const scrollContainer = document.getElementById('main-scroll-canvas') || window;
+    const handleScroll = () => {
+      const top =
+        scrollContainer === window
+          ? window.scrollY
+          : (scrollContainer as HTMLElement).scrollTop;
+      setIsScrolled(top > 16);
+    };
+
+    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
+    return () => {
+      scrollContainer.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
 
   // Vehicle Details state
   const [make, setMake] = useState(contract.vehicle?.make || '');
@@ -32,7 +55,7 @@ export default function SaleAgreementDocument({
   const [chassisNo, setChassisNo] = useState(contract.vehicle?.chassisNo || '');
   const [color, setColor] = useState(contract.vehicle?.color || '');
   const [engineNo, setEngineNo] = useState(contract.vehicle?.engineNo || '');
-  const [ratingCC, setRatingCC] = useState(contract.vehicle?.ratingCC || '');
+  const [ratingCC, setRatingCC] = useState(contract.vehicle?.ratingCC ? contract.vehicle.ratingCC.toLowerCase() : '');
 
   // Buyer Details state
   const [buyerName, setBuyerName] = useState(contract.buyer?.fullName || '');
@@ -48,7 +71,7 @@ export default function SaleAgreementDocument({
   const [balance, setBalance] = useState(contract.payment?.balance || 0);
 
   // Notes & Dates
-  const [customNotes, setCustomNotes] = useState('');
+  const [customNotes, setCustomNotes] = useState(contract.specialNotes || '');
   const [agreementDate, setAgreementDate] = useState(contract.agreementDate || '');
 
   // Witnesses state
@@ -114,19 +137,42 @@ export default function SaleAgreementDocument({
     startTransition(async () => {
       const res = await updateVehicleContractDetails({
         vehicleId: contract.vehicle?.id || '',
+        agreementId: contract.id,
+        clientId: contract.buyer?.id,
         makeModel: `${make} ${model}`.trim(),
+        registrationNo: regNo,
         chassisNo,
         engineNo,
         color,
         fuelType: fuel,
         engineCapacity: ratingCC,
+        buyerName,
+        buyerIdNumber: idNumber,
+        buyerPhone: phoneNumber,
+        buyerAddress: physicalAddress,
+        buyerPoBox: poBox,
+        buyerOccupation: occupation,
+        salePrice: vehiclePrice,
+        depositPaid: deposit,
+        balance,
+        sellerName,
+        sellerPhone,
+        sellerWitnessName,
+        sellerWitnessId,
+        sellerWitnessPhone,
+        buyerWitnessName,
+        buyerWitnessId,
+        buyerWitnessPhone,
+        specialNotes: customNotes,
+        agreementDate,
       });
 
       if (res.success) {
-        toast.success('Vehicle details updated in database successfully!');
+        toast.success('Sale Agreement details updated successfully!');
         setIsEditing(false);
+        router.refresh();
       } else {
-        toast.error(res.error || 'Failed to update vehicle details');
+        toast.error(res.error || 'Failed to update contract details');
       }
     });
   };
@@ -148,8 +194,14 @@ export default function SaleAgreementDocument({
   return (
     <div className="sale-agreement-wrapper min-h-screen bg-[#f1f1f1] py-8 px-4 print:p-0 print:bg-white select-text">
       {/* Application controls - never printed */}
-      <div className="no-print max-w-[210mm] mx-auto mb-6">
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 py-3.5 shadow-sm">
+      <div className="no-print max-w-[210mm] mx-auto mb-6 sticky top-4 z-50 transition-all duration-200">
+        <div
+          className={`flex items-center justify-between gap-4 rounded-2xl border px-5 py-3.5 transition-all duration-300 ${
+            isScrolled
+              ? 'border-slate-300/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl ring-1 ring-black/5 dark:ring-white/10'
+              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm'
+          }`}
+        >
           {/* Left: identity */}
           <div className="flex items-center gap-3 min-w-0">
             <Link href={backHref} className="btn-secondary shadow-sm shrink-0" aria-label="Back">
@@ -320,7 +372,7 @@ export default function SaleAgreementDocument({
                 />
                 <PdfField
                   label="RATING, cc"
-                  value={ratingCC}
+                  value={ratingCC ? ratingCC.toLowerCase() : ''}
                   isEditing={isEditing}
                   onChange={setRatingCC}
                   labelWidth="w-24"
@@ -1156,16 +1208,16 @@ function PdfField({
       {isEditing ? (
         <input
           value={value || ''}
-          onChange={(e) => onChange && onChange(lowerCase ? e.target.value : e.target.value.toUpperCase())}
-          className={`flex-1 min-w-0 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-black font-bold outline-none ${lowerCase ? '' : 'uppercase'
+          onChange={(e) => onChange && onChange(lowerCase ? e.target.value.toLowerCase() : e.target.value.toUpperCase())}
+          className={`flex-1 min-w-0 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-black font-bold outline-none ${lowerCase ? 'lowercase' : 'uppercase'
             }`}
         />
       ) : (
         <span
-          className={`flex-1 min-w-0 font-bold text-black pl-1 ${mono ? 'font-mono' : ''} ${lowerCase ? '' : 'uppercase'
+          className={`flex-1 min-w-0 font-bold text-black pl-1 ${mono ? 'font-mono' : ''} ${lowerCase ? 'lowercase' : 'uppercase'
             }`}
         >
-          {value || ''}
+          {lowerCase && value ? value.toLowerCase() : (value || '')}
         </span>
       )}
     </div>

@@ -31,7 +31,9 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  HelpCircle,
 } from 'lucide-react'
+import { useOnboarding } from '@/components/onboarding/OnboardingProvider'
 
 const iconMap: Record<string, React.ElementType> = {
   '/': LayoutDashboard,
@@ -188,6 +190,7 @@ const NavItem = ({
 
 const Sidebar = ({ user, initialUnreadMessages = 0 }: SiderbarProps) => {
   const pathname = usePathname()
+  const { openHelpCenter } = useOnboarding()
 
   // Website messages count state (tracks total, new, and display count)
   const [messagesSummary, setMessagesSummary] = useState<{
@@ -656,6 +659,46 @@ const Sidebar = ({ user, initialUnreadMessages = 0 }: SiderbarProps) => {
             isActive={pathname === '/settings' || pathname.startsWith('/settings/')}
             isCollapsed={isCollapsed}
           />
+
+          {isCollapsed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-tour="help-center-trigger"
+                  onClick={() => openHelpCenter('tours')}
+                  className="sidebar-link group flex items-center justify-center size-11 mx-auto p-0 rounded-xl hover:translate-x-0 shrink-0 relative transition-all duration-200 outline-none w-full border-none bg-transparent cursor-pointer"
+                  aria-label="Help & Guidance"
+                >
+                  <HelpCircle
+                    className="sidebar-icon shrink-0 w-[18px] h-[18px] transition-colors"
+                    strokeWidth={1.8}
+                  />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={14} className="font-medium text-xs">
+                Help & Guidance
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <button
+              type="button"
+              data-tour="help-center-trigger"
+              onClick={() => openHelpCenter('tours')}
+              className="sidebar-link group flex items-center gap-3 px-3 py-2.5 rounded-xl relative transition-all duration-200 outline-none w-full border-none bg-transparent cursor-pointer text-left"
+              aria-label="Help & Guidance"
+            >
+              <div className="relative inline-flex items-center justify-center shrink-0">
+                <HelpCircle
+                  className="sidebar-icon shrink-0 w-[18px] h-[18px] transition-colors"
+                  strokeWidth={1.8}
+                />
+              </div>
+              <span className="sidebar-label text-14 font-medium truncate flex-1">
+                Help & Guidance
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Sidebar Footer Wrapper: User Profile, ThemeToggle, Log out */}

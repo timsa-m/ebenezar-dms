@@ -31,6 +31,7 @@ export default async function ReportsPage() {
       icon: CalendarClock,
       badge: "Daily",
       badgeVariant: "danger" as const,
+      dataTour: "reports-daily",
     },
     {
       title: "Dealership Business & Operations",
@@ -47,6 +48,7 @@ export default async function ReportsPage() {
       icon: TrendingUp,
       badge: "Live",
       badgeVariant: "success" as const,
+      dataTour: "reports-collections",
     },
     {
       title: "Arrears & Delinquency",
@@ -55,6 +57,7 @@ export default async function ReportsPage() {
       icon: AlertTriangle,
       badge: "Live",
       badgeVariant: "danger" as const,
+      dataTour: "reports-par",
     },
     {
       title: "Penalty & Waiver Log",
@@ -119,7 +122,7 @@ export default async function ReportsPage() {
 
   return (
     <section className="home-content animate-fade-in">
-      <header className="page-header">
+      <header className="page-header" data-tour="reports-header">
         <HeaderBox
           title="Reports"
           subtext="Financial reports, portfolio analytics, and period snapshots."

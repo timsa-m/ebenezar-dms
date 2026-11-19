@@ -15,6 +15,8 @@ import {
   formatDateKenya,
   parseGuarantor,
   parseAddressAndPoBox,
+  parseWitness,
+  parseSpecialNotes,
 } from "@/lib/contract-utils";
 
 export async function getContractData(agreementId: string): Promise<ContractData | null> {
@@ -57,7 +59,7 @@ export async function getContractData(agreementId: string): Promise<ContractData
       chassisNo: (veh.chassis_no || "").toUpperCase(),
       color: (veh.color || "").toUpperCase(),
       engineNo: (veh.engine_no || "").toUpperCase(),
-      ratingCC: (veh.engine_capacity || "").toUpperCase(),
+      ratingCC: (veh.engine_capacity || "").toLowerCase(),
     };
 
     // 4. Process Buyer Details
@@ -129,7 +131,9 @@ export async function getContractData(agreementId: string): Promise<ContractData
     const totalInstallmentsAmount = installments.reduce((sum, item) => sum + item.amount, 0) || fixedInitialBalance;
 
     // 7. Process Signatures
-    const guarantor = parseGuarantor(ag.comment);
+    const buyerWitness = parseWitness(ag.comment, "GUARANTOR");
+    const sellerWitness = parseWitness(ag.comment, "SELLER");
+    const specialNotes = parseSpecialNotes(ag.comment);
     const dateText = formatDateKenya(ag.start_date);
 
     const signatures: ContractSignatures = {
@@ -139,12 +143,12 @@ export async function getContractData(agreementId: string): Promise<ContractData
       buyerName: buyerDetails.fullName,
       buyerIdNumber: buyerDetails.idNumber,
       buyerPhone: buyerDetails.phoneNumber,
-      sellerWitnessName: "",
-      sellerWitnessId: "",
-      sellerWitnessPhone: "",
-      buyerWitnessName: guarantor.name || "",
-      buyerWitnessId: guarantor.id || "",
-      buyerWitnessPhone: guarantor.phone || "",
+      sellerWitnessName: sellerWitness.name || "",
+      sellerWitnessId: sellerWitness.id || "",
+      sellerWitnessPhone: sellerWitness.phone || "",
+      buyerWitnessName: buyerWitness.name || "",
+      buyerWitnessId: buyerWitness.id || "",
+      buyerWitnessPhone: buyerWitness.phone || "",
     };
 
     return {
@@ -159,6 +163,7 @@ export async function getContractData(agreementId: string): Promise<ContractData
       totalInstallmentsAmount,
       signatures,
       termsAndConditions: CONTRACT_TERMS_AND_CONDITIONS,
+      specialNotes: specialNotes || "",
     };
   } catch (err) {
     console.error("[getContractData] Error:", err);
@@ -168,38 +173,175 @@ export async function getContractData(agreementId: string): Promise<ContractData
 
 export async function updateVehicleContractDetails(params: {
   vehicleId: string;
+  agreementId?: string;
+  clientId?: string;
+  // Vehicle details
   chassisNo?: string;
   engineNo?: string;
   color?: string;
   fuelType?: string;
   engineCapacity?: string;
   makeModel?: string;
+  registrationNo?: string;
+  // Buyer details
+  buyerName?: string;
+  buyerIdNumber?: string;
+  buyerPhone?: string;
+  buyerAddress?: string;
+  buyerPoBox?: string;
+  buyerOccupation?: string;
+  // Payment conditions
+  salePrice?: number;
+  depositPaid?: number;
+  balance?: number;
+  // Signatures / Witnesses
+  sellerName?: string;
+  sellerPhone?: string;
+  sellerWitnessName?: string;
+  sellerWitnessId?: string;
+  sellerWitnessPhone?: string;
+  buyerWitnessName?: string;
+  buyerWitnessId?: string;
+  buyerWitnessPhone?: string;
+  // Notes & Date
+  specialNotes?: string;
+  agreementDate?: string;
 }) {
   try {
     const supabase = createAdminClient();
-    const updateData: Record<string, any> = {
+
+    // 1. Update vehicle record
+    const vehicleUpdate: Record<string, any> = {
       updated_at: new Date().toISOString(),
     };
 
-    if (params.chassisNo !== undefined) updateData.chassis_no = params.chassisNo.trim().toUpperCase();
-    if (params.engineNo !== undefined) updateData.engine_no = params.engineNo.trim().toUpperCase();
-    if (params.color !== undefined) updateData.color = params.color.trim().toUpperCase();
-    if (params.fuelType !== undefined) updateData.fuel_type = params.fuelType.trim();
-    if (params.engineCapacity !== undefined) updateData.engine_capacity = params.engineCapacity.trim();
-    if (params.makeModel !== undefined) updateData.make_model = params.makeModel.trim().toUpperCase();
+    if (params.chassisNo !== undefined) vehicleUpdate.chassis_no = params.chassisNo.trim().toUpperCase() || null;
+    if (params.engineNo !== undefined) vehicleUpdate.engine_no = params.engineNo.trim().toUpperCase() || null;
+    if (params.color !== undefined) vehicleUpdate.color = params.color.trim().toUpperCase() || null;
+    if (params.fuelType !== undefined) vehicleUpdate.fuel_type = params.fuelType.trim() || null;
+    if (params.engineCapacity !== undefined) vehicleUpdate.engine_capacity = params.engineCapacity.trim().toLowerCase() || null;
+    if (params.makeModel !== undefined) vehicleUpdate.make_model = params.makeModel.trim().toUpperCase() || null;
+    if (params.registrationNo !== undefined) vehicleUpdate.registration_no = params.registrationNo.trim().toUpperCase() || null;
+    if (params.salePrice !== undefined) vehicleUpdate.sale_price = Number(params.salePrice) || 0;
 
-    const { error } = await supabase
+    const { error: vehError } = await (supabase
       .from("vehicles")
-      .update(updateData)
+      .update(vehicleUpdate as any) as any)
       .eq("id", params.vehicleId);
 
-    if (error) throw error;
+    if (vehError) {
+      console.warn("[updateVehicleContractDetails] Vehicle update warning:", vehError.message);
+    }
+
+    // 2. Locate or update client record if client details were passed
+    let targetClientId = params.clientId;
+    if (!targetClientId && params.agreementId) {
+      const { data: agData } = await supabase
+        .from("financing_agreements")
+        .select("client_id")
+        .eq("id", params.agreementId)
+        .maybeSingle();
+      if (agData?.client_id) {
+        targetClientId = agData.client_id;
+      }
+    }
+
+    if (targetClientId) {
+      const clientUpdate: Record<string, any> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (params.buyerName !== undefined) clientUpdate.full_name = params.buyerName.trim().toUpperCase() || null;
+      if (params.buyerIdNumber !== undefined) clientUpdate.client_id_number = params.buyerIdNumber.trim().toUpperCase() || null;
+      if (params.buyerPhone !== undefined) clientUpdate.phone = params.buyerPhone.trim() || null;
+
+      if (params.buyerAddress !== undefined || params.buyerPoBox !== undefined) {
+        const addr = params.buyerAddress?.trim().toUpperCase() || "";
+        const po = params.buyerPoBox?.trim().toUpperCase() || "";
+        if (addr && po && !addr.includes(po)) {
+          clientUpdate.notes = `${po}, ${addr}`;
+        } else if (addr) {
+          clientUpdate.notes = addr;
+        } else if (po) {
+          clientUpdate.notes = po;
+        } else {
+          clientUpdate.notes = null;
+        }
+      }
+
+      await (supabase
+        .from("clients")
+        .update(clientUpdate as any) as any)
+        .eq("id", targetClientId);
+    }
+
+    // 3. Update financing agreement (comment, payment conditions)
+    if (params.agreementId) {
+      const agreementUpdate: Record<string, any> = {
+        updated_at: new Date().toISOString(),
+      };
+
+      if (params.salePrice !== undefined) {
+        agreementUpdate.sale_price = Number(params.salePrice) || 0;
+      }
+      if (params.depositPaid !== undefined) {
+        agreementUpdate.deposit_paid = Number(params.depositPaid) || 0;
+      }
+      if (params.balance !== undefined) {
+        agreementUpdate.balance = Number(params.balance) || 0;
+      }
+      if (params.salePrice !== undefined && params.depositPaid !== undefined) {
+        agreementUpdate.principal_amount = Math.max(0, (Number(params.salePrice) || 0) - (Number(params.depositPaid) || 0));
+      }
+
+      const hasWitnessOrNoteParam =
+        params.sellerWitnessName !== undefined ||
+        params.sellerWitnessId !== undefined ||
+        params.sellerWitnessPhone !== undefined ||
+        params.buyerWitnessName !== undefined ||
+        params.buyerWitnessId !== undefined ||
+        params.buyerWitnessPhone !== undefined ||
+        params.specialNotes !== undefined;
+
+      if (hasWitnessOrNoteParam) {
+        const commentLines: string[] = [];
+        if (params.sellerWitnessName?.trim() || params.sellerWitnessId?.trim() || params.sellerWitnessPhone?.trim()) {
+          commentLines.push(
+            `SELLER WITNESS: ${params.sellerWitnessName?.trim().toUpperCase() || ''} | ID: ${params.sellerWitnessId?.trim().toUpperCase() || ''} | PHONE: ${params.sellerWitnessPhone?.trim() || ''}`
+          );
+        }
+        if (params.buyerWitnessName?.trim() || params.buyerWitnessId?.trim() || params.buyerWitnessPhone?.trim()) {
+          commentLines.push(
+            `GUARANTOR: ${params.buyerWitnessName?.trim().toUpperCase() || ''} | ID: ${params.buyerWitnessId?.trim().toUpperCase() || ''} | PHONE: ${params.buyerWitnessPhone?.trim() || ''}`
+          );
+        }
+        if (params.specialNotes?.trim()) {
+          commentLines.push(params.specialNotes.trim());
+        }
+        agreementUpdate.comment = commentLines.length > 0 ? commentLines.join("\n") : null;
+      }
+
+      await (supabase
+        .from("financing_agreements")
+        .update(agreementUpdate as any) as any)
+        .eq("id", params.agreementId);
+    }
 
     revalidatePath("/loans", "layout");
     revalidatePath("/admin/contracts", "layout");
+    revalidatePath("/contracts", "layout");
+    if (params.agreementId) {
+      revalidatePath(`/loans/${params.agreementId}`, "layout");
+      revalidatePath(`/loans/${params.agreementId}/contract`, "page");
+      revalidatePath(`/contracts/${params.agreementId}`, "page");
+    }
+    if (params.vehicleId) {
+      revalidatePath(`/vehicles/${params.vehicleId}`, "layout");
+    }
+    revalidatePath("/", "layout");
+
     return { success: true };
   } catch (err: any) {
     console.error("[updateVehicleContractDetails] Error:", err);
-    return { success: false, error: err?.message || "Failed to update vehicle details" };
+    return { success: false, error: err?.message || "Failed to update contract details" };
   }
 }

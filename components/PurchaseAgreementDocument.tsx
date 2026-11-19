@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import Image from 'next/image';
 import { numberToWords } from '@/lib/number-to-words';
 import { updatePurchaseContractDetails } from '@/lib/actions/purchase.actions';
 import { PURCHASE_TERMS_AND_CONDITIONS, type PurchaseContractData } from '@/lib/contract-utils';
 import { Printer, Edit3, Check, Save, ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from '@/lib/toast';
 import { Button } from './ui/button';
 
@@ -21,8 +22,30 @@ export default function PurchaseAgreementDocument({
   backHref = '/vehicles',
   allowEdit = true,
 }: PurchaseAgreementDocumentProps) {
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const scrollContainer = document.getElementById('main-scroll-canvas') || window;
+    const handleScroll = () => {
+      const top =
+        scrollContainer === window
+          ? window.scrollY
+          : (scrollContainer as HTMLElement).scrollTop;
+      setIsScrolled(top > 16);
+    };
+
+    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
+    return () => {
+      scrollContainer.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
 
   // Vehicle Details state
   const [make, setMake] = useState(contract.vehicle?.make || '');
@@ -32,7 +55,7 @@ export default function PurchaseAgreementDocument({
   const [chassisNo, setChassisNo] = useState(contract.vehicle?.chassisNo || '');
   const [color, setColor] = useState(contract.vehicle?.color || '');
   const [engineNo, setEngineNo] = useState(contract.vehicle?.engineNo || '');
-  const [ratingCC, setRatingCC] = useState(contract.vehicle?.ratingCC || '');
+  const [ratingCC, setRatingCC] = useState(contract.vehicle?.ratingCC ? contract.vehicle.ratingCC.toLowerCase() : '');
 
   // Seller (Vendor) Details state
   const [sellerName, setSellerName] = useState(contract.seller?.fullName || '');
@@ -44,10 +67,10 @@ export default function PurchaseAgreementDocument({
 
   // Purchaser Details state (Ebenezar / George Dola Andere)
   const [buyerName, setBuyerName] = useState(
-    contract.purchaser?.representativeName || contract.signatures?.purchaserRepresentative || 'GEORGE DOLA ANDERE'
+    contract.purchaser?.representativeName || contract.signatures?.purchaserRepresentative || ''
   );
   const [buyerPhone, setBuyerPhone] = useState(
-    contract.purchaser?.phone || contract.signatures?.purchaserPhone || '0722263192'
+    contract.purchaser?.phone || contract.signatures?.purchaserPhone || ''
   );
 
   // Purchase payment states
@@ -64,13 +87,13 @@ export default function PurchaseAgreementDocument({
   const [sellerWitnessId, setSellerWitnessId] = useState(contract.signatures?.sellerWitnessId || '');
   const [sellerWitnessPhone, setSellerWitnessPhone] = useState(contract.signatures?.sellerWitnessPhone || '');
   const [buyerWitnessName, setBuyerWitnessName] = useState(
-    contract.signatures?.buyerWitnessName || 'GEORGE DOLA ANDERE'
+    contract.signatures?.buyerWitnessName || ''
   );
   const [buyerWitnessId, setBuyerWitnessId] = useState(
-    contract.signatures?.buyerWitnessId || '0722263192'
+    contract.signatures?.buyerWitnessId || ''
   );
   const [buyerWitnessPhone, setBuyerWitnessPhone] = useState(
-    contract.signatures?.buyerWitnessPhone || '+254722263192'
+    contract.signatures?.buyerWitnessPhone || ''
   );
 
   // Currency formatters matching PDF specification
@@ -145,6 +168,7 @@ export default function PurchaseAgreementDocument({
       if (res.success) {
         toast.success('Purchase Agreement and vehicle details updated successfully!');
         setIsEditing(false);
+        router.refresh();
       } else {
         toast.error(res.error || 'Failed to update purchase details');
       }
@@ -158,8 +182,13 @@ export default function PurchaseAgreementDocument({
   return (
     <div className="sale-agreement-wrapper min-h-screen bg-[#f1f1f1] py-8 px-4 print:p-0 print:bg-white select-text">
       {/* Application controls - never printed */}
-      <div className="no-print max-w-[210mm] mx-auto mb-6">
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 py-3.5 shadow-sm">
+      <div className="no-print max-w-[210mm] mx-auto mb-6 sticky top-4 z-50 transition-all duration-200">
+        <div
+          className={`flex items-center justify-between gap-4 rounded-2xl border px-5 py-3.5 transition-all duration-300 ${isScrolled
+              ? 'border-slate-300/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl ring-1 ring-black/5 dark:ring-white/10'
+              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm'
+            }`}
+        >
           {/* Left: identity */}
           <div className="flex items-center gap-3 min-w-0">
             <Link href={backHref} className="btn-secondary shadow-sm shrink-0" aria-label="Back">
@@ -336,7 +365,7 @@ export default function PurchaseAgreementDocument({
                 />
                 <PdfField
                   label="RATING, cc"
-                  value={ratingCC}
+                  value={ratingCC ? ratingCC.toLowerCase() : ''}
                   isEditing={isEditing}
                   onChange={setRatingCC}
                   labelWidth="w-24"
@@ -641,7 +670,7 @@ export default function PurchaseAgreementDocument({
                       </div>
                     ) : (
                       <span className="border-b border-black pb-1 font-bold truncate pl-1 min-h-[44px] flex items-end">
-                        {buyerWitnessName || 'TIMOTHY SAMUEL'}
+                        {buyerWitnessName || ''}
                       </span>
                     )}
                     <span className="shrink-0 pl-2 pb-1">Signature:</span>
@@ -661,7 +690,7 @@ export default function PurchaseAgreementDocument({
                       </div>
                     ) : (
                       <span className="border-b border-black pb-1 font-bold pl-1 min-h-[28px] flex items-end">
-                        {buyerWitnessId || '39711161'}
+                        {buyerWitnessId || ''}
                       </span>
                     )}
                     <span className="shrink-0 pl-2 pb-1">Phone No.</span>
@@ -675,7 +704,7 @@ export default function PurchaseAgreementDocument({
                       </div>
                     ) : (
                       <span className="border-b border-black pb-1 font-bold pl-1 min-h-[28px] flex items-end">
-                        {buyerWitnessPhone || ' 0742581522'}
+                        {buyerWitnessPhone || ''}
                       </span>
                     )}
                   </div>
@@ -1120,16 +1149,16 @@ function PdfField({
       {isEditing ? (
         <input
           value={value || ''}
-          onChange={(e) => onChange && onChange(lowerCase ? e.target.value : e.target.value.toUpperCase())}
-          className={`flex-1 min-w-0 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-black font-bold outline-none ${lowerCase ? '' : 'uppercase'
+          onChange={(e) => onChange && onChange(lowerCase ? e.target.value.toLowerCase() : e.target.value.toUpperCase())}
+          className={`flex-1 min-w-0 border border-blue-500 rounded px-1.5 py-0.5 text-xs text-black font-bold outline-none ${lowerCase ? 'lowercase' : 'uppercase'
             }`}
         />
       ) : (
         <span
-          className={`flex-1 min-w-0 font-bold text-black pl-1 ${mono ? '' : ''} ${lowerCase ? '' : 'uppercase'
+          className={`flex-1 min-w-0 font-bold text-black pl-1 ${mono ? '' : ''} ${lowerCase ? 'lowercase' : 'uppercase'
             }`}
         >
-          {value || ''}
+          {lowerCase && value ? value.toLowerCase() : (value || '')}
         </span>
       )}
     </div>

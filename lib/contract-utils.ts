@@ -64,6 +64,7 @@ export interface ContractData {
   totalInstallmentsAmount: number;
   signatures: ContractSignatures;
   termsAndConditions: string[];
+  specialNotes?: string;
 }
 
 export const CONTRACT_TERMS_AND_CONDITIONS: string[] = [
@@ -188,22 +189,48 @@ export function formatDateKenya(dateStr: string | null | undefined): string {
   });
 }
 
-export function parseGuarantor(comment: string | null | undefined): { name: string; phone: string; id: string } {
+export function parseWitness(
+  comment: string | null | undefined,
+  type: "GUARANTOR" | "SELLER"
+): { name: string; phone: string; id: string } {
   if (!comment) return { name: "", phone: "", id: "" };
-  let name = "";
-  let phone = "";
-  let id = "";
 
-  const nameMatch = comment.match(/GUARANTOR:\s*([^|\n]+)/i);
-  if (nameMatch) name = nameMatch[1].trim().toUpperCase();
+  const pattern =
+    type === "SELLER"
+      ? /(?:SELLER\s*WITNESS)[:\s]*([^|\n\r]+)(?:\|[^\n\r]*)?/i
+      : /(?:GUARANTOR|BUYER\s*WITNESS)[:\s]*([^|\n\r]+)(?:\|[^\n\r]*)?/i;
 
-  const phoneMatch = comment.match(/PHONE:\s*([^|\n]+)/i);
-  if (phoneMatch) phone = phoneMatch[1].trim();
+  const lines = comment.split(/[\r\n]+/);
+  for (const line of lines) {
+    const match = line.match(pattern);
+    if (match) {
+      const name = match[1]?.trim().toUpperCase() || "";
+      const idMatch = line.match(/ID:\s*([^|\n\r]+)/i);
+      const phoneMatch = line.match(/PHONE:\s*([^|\n\r]+)/i);
+      return {
+        name,
+        id: idMatch ? idMatch[1].trim() : "",
+        phone: phoneMatch ? phoneMatch[1].trim() : "",
+      };
+    }
+  }
 
-  const idMatch = comment.match(/ID:\s*([^|\n]+)/i);
-  if (idMatch) id = idMatch[1].trim();
+  return { name: "", phone: "", id: "" };
+}
 
-  return { name, phone, id };
+export function parseGuarantor(comment: string | null | undefined): { name: string; phone: string; id: string } {
+  return parseWitness(comment, "GUARANTOR");
+}
+
+export function parseSpecialNotes(comment: string | null | undefined): string {
+  if (!comment) return "";
+  const lines = comment.split(/[\r\n]+/);
+  const noteLines = lines.filter((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    return !/(?:SELLER\s*WITNESS|GUARANTOR|BUYER\s*WITNESS)/i.test(trimmed);
+  });
+  return noteLines.join("\n").trim();
 }
 
 export function parseAddressAndPoBox(notes: string | null | undefined): { address: string; poBox: string } {

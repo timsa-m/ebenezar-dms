@@ -10,6 +10,8 @@ import { getClients } from '@/lib/actions/client.actions'
 import { formatAmount } from '@/lib/utils'
 import Link from 'next/link'
 import Image from 'next/image'
+import GettingStartedChecklist from '@/components/onboarding/GettingStartedChecklist'
+import { HelpIndicator } from '@/components/onboarding/ContextualTooltip'
 import {
   ArrowUpRight, TrendingUp, AlertCircle, Activity, ChevronRight,
   Users, CreditCard, ShieldAlert, CheckCircle2, XCircle,
@@ -87,7 +89,7 @@ const Home = async () => {
     <section className="home-content animate-fade-in">
 
       {/* ── Dashboard Banner ─────────────────────────────────────────────── */}
-      <div style={{
+      <div data-tour="dashboard-banner" style={{
         position: 'relative',
         width: '100%',
         height: '220px',
@@ -149,9 +151,12 @@ const Home = async () => {
         </div>
       </div>
 
+      {/* Getting Started Checklist */}
+      <GettingStartedChecklist className="mb-6" />
+
       <header className="page-header">
         <div className="flex gap-3">
-          <Link href="/loans/create" className="btn-primary">
+          <Link href="/loans/create" data-tour="dashboard-new-contract" className="btn-primary">
             <span>New Contract</span>
             <ArrowUpRight className="size-4 opacity-70" />
           </Link>
@@ -159,7 +164,7 @@ const Home = async () => {
       </header>
 
       {/* ── Row 2: Secondary KPI strips ──────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-5">
+      <div data-tour="dashboard-metrics" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-5">
         {[
           {
             label: 'Active',
@@ -169,6 +174,7 @@ const Home = async () => {
             bg: 'bg-green-50 dark:bg-emerald-950/40',
             ring: 'ring-green-100 dark:ring-emerald-900/40',
             badge: null,
+            helpTerm: undefined,
           },
           {
             label: 'Overdue (7–30d)',
@@ -178,6 +184,7 @@ const Home = async () => {
             bg: metrics.overdueLoans > 0 ? 'bg-amber-50 dark:bg-amber-950/40' : 'bg-gray-50 dark:bg-[#101612]',
             ring: metrics.overdueLoans > 0 ? 'ring-amber-100 dark:ring-amber-900/40' : 'ring-gray-100 dark:ring-[#29352D]',
             badge: null,
+            helpTerm: 'days-past-due',
           },
           {
             label: 'Defaulting (60–90d)',
@@ -187,6 +194,7 @@ const Home = async () => {
             bg: metrics.defaultingLoans > 0 ? 'bg-orange-50 dark:bg-orange-950/40' : 'bg-gray-50 dark:bg-[#101612]',
             ring: metrics.defaultingLoans > 0 ? 'ring-orange-100 dark:ring-orange-900/40' : 'ring-gray-100 dark:ring-[#29352D]',
             badge: null,
+            helpTerm: 'days-past-due',
           },
           {
             label: 'Loss (>90d)',
@@ -196,6 +204,7 @@ const Home = async () => {
             bg: metrics.lossLoans > 0 ? 'bg-red-50 dark:bg-rose-950/40' : 'bg-gray-50 dark:bg-[#101612]',
             ring: metrics.lossLoans > 0 ? 'ring-red-100 dark:ring-rose-900/40' : 'ring-gray-100 dark:ring-[#29352D]',
             badge: null,
+            helpTerm: 'days-past-due',
           },
           {
             label: 'Written Off',
@@ -205,6 +214,7 @@ const Home = async () => {
             bg: 'bg-gray-50 dark:bg-[#101612]',
             ring: 'ring-gray-100 dark:ring-[#29352D]',
             badge: null,
+            helpTerm: 'write-off',
           },
           {
             label: 'Clients',
@@ -214,11 +224,15 @@ const Home = async () => {
             bg: 'bg-blue-50 dark:bg-blue-950/40',
             ring: 'ring-blue-100 dark:ring-blue-900/40',
             badge: null,
+            helpTerm: undefined,
           },
-        ].map(({ label, value, icon, color, bg, ring, badge }) => (
+        ].map(({ label, value, icon, color, bg, ring, badge, helpTerm }) => (
           <div key={label} className="card-premium p-4 flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <p className="text-11 font-bold text-gray-400 dark:text-[#A1ADA4] uppercase tracking-widest">{label}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-11 font-bold text-gray-400 dark:text-[#A1ADA4] uppercase tracking-widest">{label}</p>
+                {helpTerm && <HelpIndicator term={helpTerm} />}
+              </div>
               <div className={cn('p-1.5 rounded-lg ring-1 transition-colors', bg, ring, color)}>
                 {icon}
               </div>
@@ -229,10 +243,12 @@ const Home = async () => {
         ))}
       </div>
 
-      <DashboardCharts metrics={dmsMetrics} />
+      <div data-tour="dashboard-charts">
+        <DashboardCharts metrics={dmsMetrics} />
+      </div>
 
       {/* ── Row 5: Quick Actions ─────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
+      <div data-tour="dashboard-quick-actions" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
         {[
           { label: 'New Contract', href: '/loans/create', icon: <CreditCard className="size-4" />, variant: 'btn-primary' },
           { label: 'Yard Stock', href: '/vehicles', icon: <BarChart2 className="size-4" />, variant: 'btn-secondary' },
@@ -247,9 +263,12 @@ const Home = async () => {
       </div>
 
       {/* ── Row 6: Recent Vehicle Loans ──────────────────────────────────────────── */}
-      <div className="flex flex-col gap-5">
+      <div data-tour="dashboard-recent-agreements" className="flex flex-col gap-5">
         <div className="flex justify-between items-center">
-          <h2 className="text-18 font-semibold text-gray-900 dark:text-[#F4F7F4] tracking-tight">Recent Agreements</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-18 font-semibold text-gray-900 dark:text-[#F4F7F4] tracking-tight">Recent Agreements</h2>
+            <HelpIndicator term="outstanding-balance" />
+          </div>
           <Link href="/loans" className="btn-ghost">
             View All Contracts
             <ChevronRight className="size-4" />

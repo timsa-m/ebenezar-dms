@@ -14,6 +14,7 @@ import {
 import { usePersistedState } from '@/lib/hooks/usePersistedState';
 import SecureActionModal from '@/components/security/SecureActionModal';
 import CustomModal from '@/components/ui/CustomModal';
+import { HelpIndicator } from '@/components/onboarding/ContextualTooltip';
 import {
   Car,
   Plus,
@@ -91,19 +92,67 @@ type SortOption =
 
 function fmt(d: string | null | undefined): string {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-KE', {
+  const date = new Date(d);
+  if (isNaN(date.getTime()) || date.getFullYear() <= 1970) return '—';
+  return date.toLocaleDateString('en-KE', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
 }
 
-function getDaysInStock(dateStr: string | null | undefined): number {
-  if (!dateStr) return 0;
-  const created = new Date(dateStr).getTime();
+function formatPurchaseDate(d: string | null | undefined): string {
+  if (!d) return 'No date indicated';
+  const str = String(d).trim();
+  if (!str || str === '0' || str === 'null' || str === 'undefined') {
+    return 'No date indicated';
+  }
+  const date = new Date(str);
+  if (isNaN(date.getTime()) || date.getFullYear() <= 1970) {
+    return 'No date indicated';
+  }
+  return date.toLocaleDateString('en-KE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function isVehicleSold(vehicle: Vehicle): boolean {
+  return (
+    vehicle.status === 'cash_sale' ||
+    vehicle.status === 'financed' ||
+    (vehicle.status as string) === 'sold' ||
+    Boolean(vehicle.date_sold)
+  );
+}
+
+function getDaysInStock(dateStr: string | null | undefined): number | null {
+  if (!dateStr) return null;
+  const str = String(dateStr).trim();
+  if (!str || str === '0') return null;
+  const date = new Date(str);
+  const time = date.getTime();
+  if (isNaN(time) || date.getFullYear() <= 1970) return null;
   const now = Date.now();
-  const diffTime = Math.max(0, now - created);
+  const diffTime = Math.max(0, now - time);
   return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+}
+
+function calculateYardDays(vehicle: Vehicle): number | null {
+  if (isVehicleSold(vehicle) || vehicle.status === 'deleted') {
+    return null;
+  }
+  const hasValidPurchase =
+    vehicle.date_purchased &&
+    new Date(vehicle.date_purchased).getFullYear() > 1970;
+  const effectiveDate = hasValidPurchase
+    ? vehicle.date_purchased
+    : (vehicle.created_at && new Date(vehicle.created_at).getFullYear() > 1970
+        ? vehicle.created_at
+        : null);
+
+  return getDaysInStock(effectiveDate);
 }
 
 function StatusBadge({ status }: { status: VehicleStatus }) {
@@ -222,7 +271,23 @@ function WebsiteBadge({
   return badgeContent;
 }
 
-function AgingBadge({ days }: { days: number }) {
+function AgingBadge({
+  days,
+  isSold = false,
+}: {
+  days: number | null | undefined;
+  isSold?: boolean;
+}) {
+  if (isSold || days === null || days === undefined) {
+    return (
+      <span
+        className="inline-flex items-center text-xs text-slate-400 dark:text-[#A1ADA4] font-medium select-none"
+        title={isSold ? 'Vehicle has been sold' : 'No date indicated'}
+      >
+        —
+      </span>
+    );
+  }
   if (days >= 60) {
     return (
       <span
@@ -361,7 +426,8 @@ export default function YardInventoryManager({
           res.in_stock++;
           if (!v.images || v.images.length === 0) res.missing_photos++;
           if (!v.is_published) res.in_stock_unpublished++;
-          if (getDaysInStock(v.date_purchased || v.created_at) >= 60) res.aging_60++;
+          const age = calculateYardDays(v);
+          if (age !== null && age >= 60) res.aging_60++;
         } else if (v.status === 'financed') {
           res.financed++;
         } else if (v.status === 'reserved') {
@@ -432,11 +498,11 @@ export default function YardInventoryManager({
     } else if (attentionFilter === 'unpublished') {
       result = result.filter((v) => v.status === 'in_stock' && !v.is_published);
     } else if (attentionFilter === 'aging') {
-      result = result.filter(
-        (v) =>
-          v.status === 'in_stock' &&
-          getDaysInStock(v.date_purchased || v.created_at) >= 60
-      );
+      result = result.filter((v) => {
+        if (v.status !== 'in_stock') return false;
+        const age = calculateYardDays(v);
+        return age !== null && age >= 60;
+      });
     }
 
     // 3. Search Query
@@ -845,8 +911,9 @@ export default function YardInventoryManager({
           title="Click to view In-Stock vehicles ready for sale"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] truncate flex items-center gap-1">
               In Yard Stock
+              <HelpIndicator term="in-stock" />
             </span>
             <span className="badge badge-success text-[9px] sm:text-[10px] px-1.5 py-0.5 shrink-0">
               Ready
@@ -1041,7 +1108,7 @@ export default function YardInventoryManager({
       <div className="flex flex-col gap-3.5 sm:gap-4">
         {/* Status Filter Tabs */}
         <div className="w-full overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 touch-pan-x">
-          <div className="status-filter-group w-fit max-w-full inline-flex items-center gap-1 p-1 rounded-2xl dark:bg-[#101612] dark:border dark:border-[#29352D]">
+          <div data-tour="vehicles-filters" className="status-filter-group w-fit max-w-full inline-flex items-center gap-1 p-1 rounded-2xl dark:bg-[#101612] dark:border dark:border-[#29352D]">
             <Button
               type="button"
               variant="ghost"
@@ -1188,7 +1255,7 @@ export default function YardInventoryManager({
         {/* Search, Sort, View Mode, and Quick Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
           {/* Search Box */}
-          <div className="relative flex-1 min-w-0 w-full lg:max-w-md">
+          <div data-tour="vehicles-search" className="relative flex-1 min-w-0 w-full lg:max-w-md">
             <div className="search-box w-full">
               <Search className="search-icon" />
               <input
@@ -1266,6 +1333,7 @@ export default function YardInventoryManager({
             {/* Add Vehicle Button */}
             <button
               type="button"
+              data-tour="vehicles-add-btn"
               onClick={() => setIsAddVehicleOpen(true)}
               className="btn-primary h-10 px-3 sm:px-4 text-xs font-semibold flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
             >
@@ -1308,6 +1376,7 @@ export default function YardInventoryManager({
       {/* ================================================== */}
       {/* 4. MAIN INVENTORY DISPLAY: TABLE OR GRID VIEW      */}
       {/* ================================================== */}
+      <div data-tour="vehicles-grid">
       {viewMode === 'table' ? (
         /* ── TABLE VIEW ────────────────────────────────── */
         <div className="space-y-4">
@@ -1342,9 +1411,8 @@ export default function YardInventoryManager({
                 </TableHeader>
                 <TableBody>
                   {paginatedVehicles.map((vehicle) => {
-                    const daysInStock = getDaysInStock(
-                      vehicle.date_purchased || vehicle.created_at
-                    );
+                    const isSold = isVehicleSold(vehicle);
+                    const daysInStock = calculateYardDays(vehicle);
                     const purchase = Number(vehicle.purchase_price) || 0;
                     const sale = Number(vehicle.sale_price) || 0;
                     const spread = sale > 0 ? sale - purchase : 0;
@@ -1432,7 +1500,7 @@ export default function YardInventoryManager({
                               {formatKES(purchase)}
                             </span>
                             <span className="text-[10px] text-slate-400 dark:text-[#A1ADA4] mt-0.5">
-                              {fmt(vehicle.date_purchased || vehicle.created_at)}
+                              {formatPurchaseDate(vehicle.date_purchased)}
                             </span>
                           </div>
                         </TableCell>
@@ -1453,7 +1521,7 @@ export default function YardInventoryManager({
 
                         {/* Yard Age */}
                         <TableCell className="data-td text-center py-3.5 px-3 sm:px-4">
-                          <AgingBadge days={daysInStock} />
+                          <AgingBadge days={daysInStock} isSold={isSold} />
                         </TableCell>
 
                         {/* Actions */}
@@ -1563,9 +1631,8 @@ export default function YardInventoryManager({
           {/* Mobile Vehicle Cards (<md / <768px): Touch-Optimized Layout */}
           <div className="md:hidden space-y-3">
             {paginatedVehicles.map((vehicle) => {
-              const daysInStock = getDaysInStock(
-                vehicle.date_purchased || vehicle.created_at
-              );
+              const isSold = isVehicleSold(vehicle);
+              const daysInStock = calculateYardDays(vehicle);
               const purchase = Number(vehicle.purchase_price) || 0;
               const sale = Number(vehicle.sale_price) || 0;
               const spread = sale > 0 ? sale - purchase : 0;
@@ -1674,7 +1741,7 @@ export default function YardInventoryManager({
                       />
                     )}
                     <div className="ml-auto">
-                      <AgingBadge days={daysInStock} />
+                      <AgingBadge days={daysInStock} isSold={isSold} />
                     </div>
                   </div>
 
@@ -1686,6 +1753,9 @@ export default function YardInventoryManager({
                       </span>
                       <span className="font-semibold text-slate-800 dark:text-[#C1CBC3] tabular-nums text-xs">
                         {formatKES(purchase)}
+                      </span>
+                      <span className="text-[10px] text-slate-400 dark:text-[#A1ADA4] block mt-0.5">
+                        {formatPurchaseDate(vehicle.date_purchased)}
                       </span>
                     </div>
                     <div className="text-right">
@@ -1758,9 +1828,8 @@ export default function YardInventoryManager({
         /* ── SHOWROOM GRID VIEW ────────────────────────── */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
           {paginatedVehicles.map((vehicle) => {
-            const daysInStock = getDaysInStock(
-              vehicle.date_purchased || vehicle.created_at
-            );
+            const isSold = isVehicleSold(vehicle);
+            const daysInStock = calculateYardDays(vehicle);
             const purchase = Number(vehicle.purchase_price) || 0;
             const sale = Number(vehicle.sale_price) || 0;
             const spread = sale > 0 ? sale - purchase : 0;
@@ -1824,7 +1893,7 @@ export default function YardInventoryManager({
 
                     <div className="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-[#A1ADA4]">
                       <span>{vehicle.type || 'Saloon'}</span>
-                      <AgingBadge days={daysInStock} />
+                      <AgingBadge days={daysInStock} isSold={isSold} />
                     </div>
                   </div>
 
@@ -1907,6 +1976,7 @@ export default function YardInventoryManager({
           )}
         </div>
       )}
+      </div>
 
       {/* ================================================== */}
       {/* 5. PAGINATION CONTROLS                             */}

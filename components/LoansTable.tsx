@@ -31,6 +31,7 @@ import {
 import { formatAmount, cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { usePersistedState } from '@/lib/hooks/usePersistedState';
+import { HelpIndicator } from '@/components/onboarding/ContextualTooltip';
 import {
   Select,
   SelectContent,
@@ -364,8 +365,9 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] flex items-center gap-1">
                   Active Receivables
+                  <HelpIndicator term="outstanding-balance" />
                 </span>
                 <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
                   <Wallet className="size-4" />
@@ -430,8 +432,9 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] flex items-center gap-1">
                   At-Risk Delinquency
+                  <HelpIndicator term="days-past-due" />
                 </span>
                 <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400">
                   <AlertTriangle className="size-4" />
@@ -489,7 +492,7 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
       )}
 
       {/* ── B. Smart Search & Filter Toolbar ──────────────────── */}
-      <div className="card-premium p-4 space-y-3.5">
+      <div className="card-premium p-4 space-y-3.5" data-tour="loans-filters">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           {/* Search Box - Fills 100% on mobile, flex-1 on desktop */}
           <div className="search-box w-full lg:flex-1 min-w-0">
@@ -632,6 +635,7 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
       </div>
 
       {/* ── C. Desktop Data Table (Optimised for 1280px, 1366px, 1440px+) ─ */}
+      <div data-tour="loans-table" className="space-y-4">
       <div className="data-table-wrap hidden xl:block">
         <div className="data-table-scroll">
           <Table className="data-table">
@@ -654,7 +658,7 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
                 <TableHead className="data-th text-right">Financed (Principal)</TableHead>
                 <TableHead className="data-th text-right">Balance Due</TableHead>
                 <TableHead className="data-th text-left">Status & Aging</TableHead>
-                <TableHead className="data-th text-center">Action</TableHead>
+                <TableHead className="data-th text-center" data-tour="loans-sensitive-actions">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1116,6 +1120,7 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
             );
           })
         )}
+      </div>
       </div>
 
       {/* ── F. Pagination Controls ─────────────────────────────── */}

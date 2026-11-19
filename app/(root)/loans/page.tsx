@@ -52,7 +52,7 @@ export default async function LoansPage() {
   return (
     <section className="home-content">
       {/* Page Heading & Primary Action */}
-      <header className="page-header flex flex-col md:flex-row md:items-center md:justify-between">
+      <header className="page-header flex flex-col md:flex-row md:items-center md:justify-between" data-tour="loans-header">
         <HeaderBox
           title="Financing Agreements"
           subtext="Executive oversight of vehicle hire-purchase portfolios, repayment ledgers, and credit risk."
@@ -61,6 +61,7 @@ export default async function LoansPage() {
           <Link
             href="/loans/create"
             className="btn-primary flex items-center justify-center gap-2 text-xs px-4 py-2.5 cursor-pointer shadow-sm"
+            data-tour="loans-create-btn"
           >
             <span>New Contract</span>
             <ArrowUpRight className="size-4 opacity-70" />

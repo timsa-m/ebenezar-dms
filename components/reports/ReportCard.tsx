@@ -8,6 +8,7 @@ interface ReportCardProps {
   icon: LucideIcon;
   badge?: string;
   badgeVariant?: "default" | "danger" | "warning" | "success";
+  dataTour?: string;
 }
 
 const badgeStyles = {
@@ -24,10 +25,12 @@ export default function ReportCard({
   icon: Icon,
   badge,
   badgeVariant = "default",
+  dataTour,
 }: ReportCardProps) {
   return (
     <Link
       href={href}
+      data-tour={dataTour}
       className="card-premium dark:bg-[#151D17] dark:border-[#29352D] group flex flex-col gap-4 hover:shadow-lg dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
     >
       <div className="flex items-start justify-between">

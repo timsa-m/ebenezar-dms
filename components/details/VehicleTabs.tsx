@@ -57,10 +57,29 @@ interface VehicleTabsProps {
 
 function fmt(d: string | null | undefined) {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-KE", {
+  const date = new Date(d);
+  if (isNaN(date.getTime()) || date.getFullYear() <= 1970) return "—";
+  return date.toLocaleDateString("en-KE", {
     day: "numeric",
     month: "short",
     year: "numeric",
+  });
+}
+
+function formatPurchaseDate(d: string | null | undefined): string {
+  if (!d) return 'No date indicated';
+  const str = String(d).trim();
+  if (!str || str === '0' || str === 'null' || str === 'undefined') {
+    return 'No date indicated';
+  }
+  const date = new Date(str);
+  if (isNaN(date.getTime()) || date.getFullYear() <= 1970) {
+    return 'No date indicated';
+  }
+  return date.toLocaleDateString('en-KE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
 }
 
@@ -273,7 +292,9 @@ export default function VehicleTabs({
                 {formatKES(purchasePrice)}
               </h4>
               <p className="text-[11px] text-slate-500 dark:text-[#A1ADA4] mt-0.5">
-                Acquired {fmt(vehicle.date_purchased || vehicle.created_at)}
+                {vehicle.date_purchased && new Date(vehicle.date_purchased).getFullYear() > 1970
+                  ? `Acquired ${fmt(vehicle.date_purchased)}`
+                  : 'No purchase date indicated'}
               </p>
             </div>
           </div>
@@ -822,7 +843,7 @@ export default function VehicleTabs({
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-slate-500 dark:text-[#A1ADA4]">Date Purchased:</span>
                   <span className="text-slate-700 dark:text-[#C1CBC3] text-right">
-                    {fmt(vehicle.date_purchased || vehicle.created_at)}
+                    {formatPurchaseDate(vehicle.date_purchased)}
                   </span>
                 </div>
               </div>

@@ -529,7 +529,7 @@ export default function ExpenseClient({
   return (
     <div className="w-full animate-fade-in pb-12">
       {/* ── Page Header ────────────────────────────────────────── */}
-      <header className="page-header flex flex-col md:flex-row md:items-center md:justify-between">
+      <header className="page-header flex flex-col md:flex-row md:items-center md:justify-between" data-tour="expenses-header">
         <HeaderBox
           title="Expenses Tracking"
           subtext="Executive oversight of dealership operating expenditures, reconditioning ledgers, and overheads."
@@ -546,6 +546,7 @@ export default function ExpenseClient({
           </button>
           <button
             onClick={() => setShowForm(true)}
+            data-tour="expenses-add-btn"
             className="btn-primary flex items-center justify-center gap-2 text-xs px-4 py-2.5 cursor-pointer shadow-sm"
           >
             <PlusCircle className="size-4" />
@@ -950,7 +951,7 @@ export default function ExpenseClient({
       </CustomModal>
 
       {/* ── 3. Desktop Optimized Table ────────────────────────── */}
-      <div className="data-table-wrap hidden lg:block mt-6">
+      <div data-tour="expenses-table" className="data-table-wrap hidden lg:block mt-6">
         <div className="data-table-scroll">
           <Table className="data-table">
             <colgroup>

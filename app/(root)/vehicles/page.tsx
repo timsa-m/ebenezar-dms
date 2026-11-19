@@ -16,12 +16,11 @@ export default async function VehiclesPage() {
 
   return (
     <section className="home-content">
-      <header className="page-header">
+      <header className="page-header" data-tour="vehicles-header">
         <HeaderBox
-          title="Yard Inventory "
+          title="Yard Inventory"
           subtext="Comprehensive stock monitoring, valuation, and yard operations."
         />
-
       </header>
 
       <YardInventoryManager vehicles={vehicles} currentUser={currentUser} />

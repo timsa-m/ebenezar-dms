@@ -27,7 +27,9 @@ import {
   Monitor,
   Loader2,
   Check,
+  HelpCircle,
 } from 'lucide-react';
+import OnboardingSettingsTab from '@/components/onboarding/OnboardingSettingsTab';
 
 export default function SettingsLayout({
   user,
@@ -166,6 +168,7 @@ export default function SettingsLayout({
       items: [
         { name: 'Profile', icon: User, adminOnly: false },
         { name: 'Appearance', icon: Palette, adminOnly: false },
+        { name: 'Help & Guidance', icon: HelpCircle, adminOnly: false },
       ],
     },
     {
@@ -207,7 +210,7 @@ export default function SettingsLayout({
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         {/* Settings navigation */}
-        <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-64">
+        <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-64" data-tour="settings-tabs">
           <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/60 p-2 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:border-border/80 dark:bg-card/75 dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
             <div className="flex flex-col gap-5 p-2">
               {menuGroups.map((group, idx) => {
@@ -228,13 +231,15 @@ export default function SettingsLayout({
                       {visibleItems.map((item) => {
                         const Icon = item.icon;
                         const isActive = activeTab === item.name;
+                        const tourAttr = item.name === 'Appearance' ? 'settings-appearance' : item.name === 'Help & Guidance' ? 'settings-help-guidance' : undefined;
 
                         return (
                           <button
                             key={item.name}
                             type="button"
+                            data-tour={tourAttr}
                             onClick={() => setActiveTab(item.name)}
-                            className={`group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${isActive
+                            className={`group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer ${isActive
                               ? 'bg-white text-gray-950 shadow-sm ring-1 ring-gray-200/80 dark:bg-sidebar-accent dark:text-foreground dark:ring-border/80 dark:shadow-md'
                               : 'text-gray-500 hover:bg-white/70 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-white/5 dark:hover:text-foreground'
                               }`}
@@ -624,6 +629,11 @@ export default function SettingsLayout({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* Help & Guidance */}
+            {activeTab === 'Help & Guidance' && (
+              <OnboardingSettingsTab />
             )}
 
             {/* Profile */}
@@ -1034,7 +1044,7 @@ export default function SettingsLayout({
                       <p className="font-semibold text-gray-900 dark:text-foreground text-sm">Two-Factor Authentication</p>
                       <p className="text-xs text-gray-500 dark:text-muted-foreground mt-1">Add an extra layer of security to your account.</p>
                     </div>
-                    <button type="button" className="px-4 py-2 bg-gray-100 text-gray-900 dark:bg-secondary dark:text-secondary-foreground dark:hover:bg-secondary/80 font-semibold rounded-lg text-sm hover:bg-gray-200 transition-colors">
+                    <button type="button" className="px-4 py-2 bg-gray-100 text-gray-900 dark:bg-secondary dark:text-secondary-foreground dark:hover:bg-secondary/80 font-semibold rounded-lg text-sm hover:bg-gray-200 transition-colors cursor-pointer">
                       Enable 2FA
                     </button>
                   </div>
@@ -1043,7 +1053,7 @@ export default function SettingsLayout({
                       <p className="font-semibold text-gray-900 dark:text-foreground text-sm">Change Password</p>
                       <p className="text-xs text-gray-500 dark:text-muted-foreground mt-1">Update your password regularly to keep your account secure.</p>
                     </div>
-                    <button type="button" className="px-4 py-2 bg-gray-100 text-gray-900 dark:bg-secondary dark:text-secondary-foreground dark:hover:bg-secondary/80 font-semibold rounded-lg text-sm hover:bg-gray-200 transition-colors">
+                    <button type="button" className="px-4 py-2 bg-gray-100 text-gray-900 dark:bg-secondary dark:text-secondary-foreground dark:hover:bg-secondary/80 font-semibold rounded-lg text-sm hover:bg-gray-200 transition-colors cursor-pointer">
                       Update Password
                     </button>
                   </div>
@@ -1066,7 +1076,7 @@ export default function SettingsLayout({
             )}
 
             {/* Generic tabs (for Vehicles, Documents, Integrations) */}
-            {!['Business', 'Appearance', 'Profile', 'Website', 'Financing', 'Communications', 'Security', 'Users & Permissions'].includes(activeTab) && (
+            {!['Business', 'Appearance', 'Profile', 'Website', 'Financing', 'Communications', 'Security', 'Users & Permissions', 'Help & Guidance'].includes(activeTab) && (
               <div className="flex min-h-[460px] flex-col items-center justify-center px-6 text-center">
                 <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-gray-100/80 text-gray-400 dark:bg-white/5 dark:text-muted-foreground dark:border dark:border-white/10">
                   <SettingsPlaceholderIcon activeTab={activeTab} />

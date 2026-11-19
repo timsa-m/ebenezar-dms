@@ -70,10 +70,10 @@ export async function recordVehiclePurchase(params: RecordVehiclePurchaseParams)
         seller_witness_name: params.sellerWitnessName?.trim().toUpperCase() || null,
         seller_witness_id: params.sellerWitnessId?.trim().toUpperCase() || null,
         seller_witness_phone: params.sellerWitnessPhone?.trim() || null,
-        buyer_witness_name: params.buyerWitnessName?.trim().toUpperCase() || "GEORGE DOLA ANDERE",
-        buyer_witness_id: params.buyerWitnessId?.trim() || "0722263192",
-        buyer_witness_phone: params.buyerWitnessPhone?.trim() || "+254722263192",
-        special_notes: params.specialNotes || null,
+        buyer_witness_name: params.buyerWitnessName?.trim().toUpperCase() || null,
+        buyer_witness_id: params.buyerWitnessId?.trim() || null,
+        buyer_witness_phone: params.buyerWitnessPhone?.trim() || null,
+        special_notes: params.specialNotes?.trim() || null,
         logbook_handed_over: params.logbookHandedOver ?? true,
         transfer_form_signed: params.transferFormSigned ?? true,
       })
@@ -177,7 +177,7 @@ export async function getPurchaseContractData(vehicleIdOrPurchaseId: string): Pr
       chassisNo: (vehicleData.chassis_no || "").toUpperCase(),
       color: (vehicleData.color || "").toUpperCase(),
       engineNo: (vehicleData.engine_no || "").toUpperCase(),
-      ratingCC: (vehicleData.engine_capacity || "").toUpperCase(),
+      ratingCC: (vehicleData.engine_capacity || "").toLowerCase(),
     };
 
     // 4. Process Seller Details
@@ -233,12 +233,12 @@ export async function getPurchaseContractData(vehicleIdOrPurchaseId: string): Pr
       sellerPhone: seller.phoneNumber,
       purchaserRepresentative: purchaser.representativeName,
       purchaserPhone: purchaser.phone,
-      sellerWitnessName: purchaseRecord?.seller_witness_name || "",
-      sellerWitnessId: purchaseRecord?.seller_witness_id || "",
-      sellerWitnessPhone: purchaseRecord?.seller_witness_phone || "",
-      buyerWitnessName: purchaseRecord?.buyer_witness_name || "GEORGE DOLA ANDERE",
-      buyerWitnessId: purchaseRecord?.buyer_witness_id || "0722263192",
-      buyerWitnessPhone: purchaseRecord?.buyer_witness_phone || "+254722263192",
+      sellerWitnessName: purchaseRecord?.seller_witness_name ?? "",
+      sellerWitnessId: purchaseRecord?.seller_witness_id ?? "",
+      sellerWitnessPhone: purchaseRecord?.seller_witness_phone ?? "",
+      buyerWitnessName: purchaseRecord?.buyer_witness_name ?? "",
+      buyerWitnessId: purchaseRecord?.buyer_witness_id ?? "",
+      buyerWitnessPhone: purchaseRecord?.buyer_witness_phone ?? "",
     };
 
     return {
@@ -312,8 +312,22 @@ export async function updatePurchaseContractDetails(params: {
       })
       .eq("id", params.vehicleId);
 
-    // 2. Update vehicle_purchases record if it exists
-    if (params.purchaseId) {
+    // 2. Locate or update vehicle_purchases record
+    let targetPurchaseId = params.purchaseId;
+    if (!targetPurchaseId) {
+      const { data: existingPurchase } = await supabase
+        .from("vehicle_purchases")
+        .select("id")
+        .eq("vehicle_id", params.vehicleId)
+        .order("created_at", { ascending: false })
+        .maybeSingle();
+
+      if (existingPurchase?.id) {
+        targetPurchaseId = existingPurchase.id;
+      }
+    }
+
+    if (targetPurchaseId) {
       await supabase
         .from("vehicle_purchases")
         .update({
@@ -322,11 +336,11 @@ export async function updatePurchaseContractDetails(params: {
           seller_phone: params.sellerPhone.trim(),
           seller_address: params.sellerAddress?.trim().toUpperCase() || null,
           seller_po_box: params.sellerPoBox?.trim().toUpperCase() || null,
-          seller_occupation: params.sellerOccupation?.trim().toUpperCase() || "BUSINESS",
+          seller_occupation: params.sellerOccupation?.trim().toUpperCase() || null,
           purchase_price: Number(params.purchasePrice) || 0,
           amount_paid: Number(params.amountPaid) || 0,
           balance: Number(params.balance) || 0,
-          special_notes: params.specialNotes || null,
+          special_notes: params.specialNotes?.trim() || null,
           seller_witness_name: params.sellerWitnessName?.trim().toUpperCase() || null,
           seller_witness_id: params.sellerWitnessId?.trim().toUpperCase() || null,
           seller_witness_phone: params.sellerWitnessPhone?.trim() || null,
@@ -335,7 +349,7 @@ export async function updatePurchaseContractDetails(params: {
           buyer_witness_phone: params.buyerWitnessPhone?.trim() || null,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", params.purchaseId);
+        .eq("id", targetPurchaseId);
     } else {
       // If purchase record didn't exist yet, insert one now!
       await recordVehiclePurchase({
@@ -360,6 +374,8 @@ export async function updatePurchaseContractDetails(params: {
     }
 
     revalidatePath("/", "layout");
+    revalidatePath(`/vehicles/${params.vehicleId}`, "layout");
+    revalidatePath(`/vehicles/${params.vehicleId}/purchase-contract`, "page");
 
     return { success: true };
   } catch (err: any) {
