@@ -125,6 +125,17 @@ export function OnboardingProvider({
   useEffect(() => {
     let isSubscribed = true;
 
+    // Fast-hydrate from localStorage on client mount if available
+    try {
+      const cached = localStorage.getItem('ebenezar_onboarding_preferences');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === 'object') {
+          setPreferences((prev) => ({ ...prev, ...parsed }));
+        }
+      }
+    } catch {}
+
     async function loadData() {
       try {
         const [prefs, tProgress, cProgress] = await Promise.all([
@@ -134,7 +145,19 @@ export function OnboardingProvider({
         ]);
 
         if (isSubscribed) {
-          if (prefs) setPreferences(prefs);
+          if (prefs) {
+            setPreferences((prev) => {
+              // Preserve client local cache if present
+              const localCached = typeof window !== 'undefined' ? localStorage.getItem('ebenezar_onboarding_preferences') : null;
+              if (localCached) {
+                try {
+                  const parsed = JSON.parse(localCached);
+                  return { ...prefs, ...parsed };
+                } catch {}
+              }
+              return prefs;
+            });
+          }
           if (tProgress) setTourProgress(tProgress);
           if (cProgress) setChecklistProgress(cProgress);
         }
@@ -296,10 +319,21 @@ export function OnboardingProvider({
 
   // Update Preferences
   const handleUpdatePreferences = useCallback(async (newPrefs: Partial<OnboardingPreferences>) => {
-    setPreferences((prev) => ({ ...prev, ...newPrefs }));
-    const res = await updateOnboardingPreferences(newPrefs);
+    let mergedPrefs: OnboardingPreferences = DEFAULT_PREFERENCES;
+    setPreferences((prev) => {
+      mergedPrefs = { ...prev, ...newPrefs };
+      try {
+        localStorage.setItem('ebenezar_onboarding_preferences', JSON.stringify(mergedPrefs));
+      } catch {}
+      return mergedPrefs;
+    });
+
+    const res = await updateOnboardingPreferences(newPrefs, mergedPrefs);
     if (res.success && res.preferences) {
       setPreferences(res.preferences);
+      try {
+        localStorage.setItem('ebenezar_onboarding_preferences', JSON.stringify(res.preferences));
+      } catch {}
       toast.success('Guidance preferences updated.');
     } else {
       toast.error('Failed to update preferences.');

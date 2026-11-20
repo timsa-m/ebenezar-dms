@@ -53,7 +53,7 @@ export default async function ClientsPage() {
           <div className="flex justify-between items-start mb-6">
             <p className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] uppercase tracking-widest flex items-center gap-1.5">
               Clients in Arrears
-              <HelpIndicator term="days-past-due" />
+              <HelpIndicator term="days-past-due" side="bottom" align="start" />
             </p>
             <div className="p-2 bg-warning-50 dark:bg-amber-950/40 rounded-lg text-warning-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/40">
               <AlertTriangle className="size-4" />
@@ -73,7 +73,7 @@ export default async function ClientsPage() {
           <div className="flex justify-between items-start mb-6">
             <p className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] uppercase tracking-widest flex items-center gap-1.5">
               Total Exposure
-              <HelpIndicator term="client-exposure" />
+              <HelpIndicator term="client-exposure" side="bottom" align="start" />
             </p>
             <div className="p-2 bg-blue-50 dark:bg-blue-950/40 rounded-lg text-blue-700 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/40">
               <ShieldAlert className="size-4" />

@@ -441,13 +441,46 @@ export default function HelpCenterModal() {
           {/* TAB 4: SETTINGS & PREFERENCES */}
           {activeTab === 'settings' && (
             <div className="flex flex-col gap-6">
-              <div>
-                <h4 className="m-0 text-sm font-bold text-gray-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#F8FAFC]">
-                  Help & Guidance Preferences
-                </h4>
-                <p className="m-0 text-xs text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#A1ADBC]">
-                  Customize which guidance features appear automatically during your sessions.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 className="m-0 text-sm font-bold text-gray-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#F8FAFC]">
+                    Help & Guidance Preferences
+                  </h4>
+                  <p className="m-0 text-xs text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#A1ADBC]">
+                    Customize which guidance features appear automatically during your sessions.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updatePreferences({
+                        guidedToursEnabled: false,
+                        contextualTooltipsEnabled: false,
+                        gettingStartedEnabled: false,
+                        pageIntroductionsEnabled: false,
+                      })
+                    }
+                    className="px-2.5 py-1 text-11 font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 transition-colors cursor-pointer"
+                  >
+                    Disable All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updatePreferences({
+                        guidedToursEnabled: true,
+                        contextualTooltipsEnabled: true,
+                        gettingStartedEnabled: true,
+                        pageIntroductionsEnabled: true,
+                      })
+                    }
+                    className="px-2.5 py-1 text-11 font-medium rounded-lg text-primary dark:text-[#B7FF3C] [data-theme='graphite']_:text-[#3A82FF] hover:bg-primary/10 dark:hover:bg-[#B7FF3C]/10 border border-primary/20 transition-colors cursor-pointer"
+                  >
+                    Enable All
+                  </button>
+                </div>
               </div>
 
               {/* Toggles */}

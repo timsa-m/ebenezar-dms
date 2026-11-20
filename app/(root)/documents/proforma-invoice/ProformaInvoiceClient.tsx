@@ -32,6 +32,14 @@ export interface AgreementSummary {
 
 const blank = (length = 34) => '_'.repeat(length);
 
+export function formatCc(val?: string | number | null): string {
+  if (!val) return '';
+  const s = String(val).trim().toLowerCase();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return `${s}cc`;
+  return s.replace(/\s*cc$/i, 'cc');
+}
+
 function Field({
   label,
   value,
@@ -41,6 +49,7 @@ function Field({
   mono = false,
   placeholder,
   className = '',
+  lowerCase = false,
 }: {
   label: string;
   value: string;
@@ -50,6 +59,7 @@ function Field({
   mono?: boolean;
   placeholder?: string;
   className?: string;
+  lowerCase?: boolean;
 }) {
   return (
     <div className={`agreement-field ${className}`}>
@@ -58,13 +68,13 @@ function Field({
       {isEditing ? (
         <input
           value={editingValue}
-          onChange={(e) => setValue(e.target.value.toUpperCase())}
+          onChange={(e) => setValue(lowerCase ? e.target.value.toLowerCase() : e.target.value.toUpperCase())}
           placeholder={placeholder}
-          className={`agreement-input ${mono ? 'font-mono' : ''}`}
+          className={`agreement-input ${mono ? 'font-mono' : ''} ${lowerCase ? 'lowercase' : ''}`}
         />
       ) : (
-        <span className={`${mono ? 'font-mono' : ''} agreement-value`}>
-          {value || blank()}
+        <span className={`${mono ? 'font-mono' : ''} agreement-value ${lowerCase ? 'lowercase' : ''}`}>
+          {value ? (lowerCase ? value.toLowerCase() : value) : blank()}
         </span>
       )}
     </div>
@@ -140,7 +150,7 @@ export default function ProformaInvoiceClient({
     setFuel('PETROL');
     setRatingCC(
       selectedAgreement.vehicleEngineCapacity
-        ? String(selectedAgreement.vehicleEngineCapacity).toUpperCase()
+        ? formatCc(selectedAgreement.vehicleEngineCapacity)
         : ''
     );
 
@@ -228,50 +238,20 @@ export default function ProformaInvoiceClient({
       {/* Top Header Navigation */}
       <section className="w-full mb-6 animate-fade-in no-print print:!hidden print:hidden">
         <header className="page-header no-print print:!hidden print:hidden">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-            }}
-          >
+          <div className="flex items-center gap-4 flex-wrap justify-between">
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginBottom: '0.25rem',
-                }}
-              >
+              <div className="flex items-center gap-3 mb-1">
                 <Link
                   href={backHref}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.375rem',
-                    fontSize: '0.75rem',
-                    color: '#9CA3AF',
-                    textDecoration: 'none',
-                  }}
+                  className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:text-[#A1ADA4] dark:hover:text-[#F4F7F4] [data-theme='graphite']_:text-[#8E9CAE] [data-theme='graphite']_:hover:text-[#FFFFFF] transition-colors"
                 >
                   <ArrowLeft size={13} /> Documents
                 </Link>
               </div>
-              <h1
-                style={{
-                  fontSize: '1.375rem',
-                  fontWeight: 800,
-                  color: '#111113',
-                  letterSpacing: '-0.02em',
-                  margin: 0,
-                }}
-              >
+              <h1 className="text-[1.375rem] font-extrabold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] tracking-tight m-0">
                 Proforma Invoice Generator
               </h1>
-              <p style={{ fontSize: '0.8125rem', color: '#9CA3AF', marginTop: '0.25rem' }}>
+              <p className="text-[0.8125rem] text-neutral-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] mt-1">
                 Generate a formal, drafted proforma invoice for a pending or completed sale.
               </p>
             </div>
@@ -282,16 +262,16 @@ export default function ProformaInvoiceClient({
                   <button
                     type="button"
                     onClick={() => setIsEditing(!isEditing)}
-                    className="badge badge-primary h-10 w-36 shadow-sm flex items-center justify-center gap-2 px-4 py-2 border border-neutral-300 bg-white text-neutral-800 rounded-lg font-medium hover:bg-neutral-50 transition-colors shadow-sm text-sm"
+                    className="badge badge-primary h-10 w-36 shadow-sm flex items-center justify-center gap-2 px-4 py-2 border border-neutral-300 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] text-neutral-800 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] rounded-xl font-medium hover:bg-neutral-50 dark:hover:bg-[#1D2920] [data-theme='graphite']_:hover:bg-[#1E2B3A] transition-colors shadow-sm text-sm"
                   >
-                    <Edit3 className="w-4 h-4 text-neutral-600" />
+                    <Edit3 className="w-4 h-4 text-neutral-600 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE]" />
                     {isEditing ? 'Preview Document' : 'Edit Invoice'}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="btn btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-sm text-sm"
+                  className="btn btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm text-sm"
                 >
                   <Printer className="w-4 h-4" />
                   Print Invoice
@@ -307,10 +287,10 @@ export default function ProformaInvoiceClient({
         {/* Left Sidebar: Controls & Selection */}
         <div className="w-full lg:w-96 flex-shrink-0 flex flex-col gap-6 lg:sticky lg:top-6 no-print print:hidden">
           {/* Client & Product Section */}
-          <div className="card-premium p-6">
+          <div className="card-premium dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] p-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="flex flex-col gap-2">
-                <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                   <UserCheck className="size-3.5" />
                   Select Contract
                 </label>
@@ -324,7 +304,7 @@ export default function ProformaInvoiceClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                   <Car className="size-3.5" />
                   Vehicle Selection
                 </label>
@@ -343,14 +323,14 @@ export default function ProformaInvoiceClient({
         {/* Right Section: Proforma Invoice Document */}
         <div className="flex-1 flex justify-center print:block print:w-full print:h-full overflow-x-auto">
           {!selectedAgreement ? (
-            <div className="w-full h-full min-h-[400px] border-2 border-dashed border-neutral-200 rounded-xl flex flex-col items-center justify-center text-neutral-400 print:hidden">
-              <FileSpreadsheet className="w-12 h-12 mb-4 text-neutral-300" />
+            <div className="w-full h-full min-h-[400px] border-2 border-dashed border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white/40 dark:bg-[#151D17]/40 [data-theme='graphite']_:bg-[#161F2A]/40 rounded-xl flex flex-col items-center justify-center text-neutral-400 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] print:hidden">
+              <FileSpreadsheet className="w-12 h-12 mb-4 text-neutral-300 dark:text-neutral-600 [data-theme='graphite']_:text-neutral-500" />
               <p>Select a contract or vehicle to generate the proforma invoice.</p>
             </div>
           ) : (
             <div
               ref={printRef}
-              className="proforma-document-container relative bg-white shadow-xl border border-neutral-200 print:shadow-none print:border-none print:m-0"
+              className="proforma-document-container relative bg-white text-black shadow-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] print:shadow-none print:border-none print:m-0"
               style={{ width: '210mm', minHeight: '297mm', padding: '16mm 18mm' }}
             >
               {/* Watermark */}
@@ -524,10 +504,11 @@ export default function ProformaInvoiceClient({
                   />
                   <Field
                     isEditing={isEditing}
-                    label="RATING, CC"
-                    value={ratingCC}
+                    label="RATING, cc"
+                    value={ratingCC ? ratingCC.toLowerCase() : ''}
                     editingValue={ratingCC}
-                    setValue={setRatingCC}
+                    setValue={(val) => setRatingCC(val.toLowerCase())}
+                    lowerCase={true}
                   />
                 </div>
               </div>

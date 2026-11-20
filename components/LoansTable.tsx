@@ -367,7 +367,7 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] flex items-center gap-1">
                   Active Receivables
-                  <HelpIndicator term="outstanding-balance" />
+                  <HelpIndicator term="outstanding-balance" side="bottom" align="start" />
                 </span>
                 <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
                   <Wallet className="size-4" />
@@ -434,7 +434,7 @@ export default function LoansTable({ loans, showMetrics = true }: LoansTableProp
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] flex items-center gap-1">
                   At-Risk Delinquency
-                  <HelpIndicator term="days-past-due" />
+                  <HelpIndicator term="days-past-due" side="bottom" align="start" />
                 </span>
                 <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400">
                   <AlertTriangle className="size-4" />

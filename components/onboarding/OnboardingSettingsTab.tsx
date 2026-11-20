@@ -5,7 +5,7 @@ import { useOnboarding } from './OnboardingProvider';
 import { TOURS, CHECKLIST_TASKS } from '@/lib/onboarding/tours';
 import {
   HelpCircle, Sparkles, RotateCcw, AlertTriangle, CheckCircle2, Play,
-  Check, Shield, BookOpen, SlidersHorizontal, Info
+  Check, Shield, BookOpen, SlidersHorizontal, Info, EyeOff, CheckCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
@@ -33,6 +33,25 @@ export default function OnboardingSettingsTab() {
     ((completedToursCount + completedTasksCount) / (totalToursCount + totalTasksCount)) * 100
   );
 
+  const allEnabled =
+    preferences.guidedToursEnabled &&
+    preferences.contextualTooltipsEnabled &&
+    preferences.gettingStartedEnabled &&
+    preferences.pageIntroductionsEnabled;
+
+  const allDisabled =
+    !preferences.guidedToursEnabled &&
+    !preferences.contextualTooltipsEnabled &&
+    !preferences.gettingStartedEnabled &&
+    !preferences.pageIntroductionsEnabled;
+
+  const activeCount = [
+    preferences.guidedToursEnabled,
+    preferences.contextualTooltipsEnabled,
+    preferences.gettingStartedEnabled,
+    preferences.pageIntroductionsEnabled,
+  ].filter(Boolean).length;
+
   const handleToggle = async (key: keyof typeof preferences) => {
     setIsUpdating(true);
     try {
@@ -47,14 +66,34 @@ export default function OnboardingSettingsTab() {
     toast.success('All guided tours are now available to replay!');
   };
 
-  const handleReEnableAll = async () => {
-    await updatePreferences({
-      guidedToursEnabled: true,
-      contextualTooltipsEnabled: true,
-      gettingStartedEnabled: true,
-      pageIntroductionsEnabled: true,
-    });
-    toast.success('All onboarding guidance features have been re-enabled.');
+  const handleDisableAll = async () => {
+    setIsUpdating(true);
+    try {
+      await updatePreferences({
+        guidedToursEnabled: false,
+        contextualTooltipsEnabled: false,
+        gettingStartedEnabled: false,
+        pageIntroductionsEnabled: false,
+      });
+      toast.success('All onboarding guidance features have been disabled.');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleEnableAll = async () => {
+    setIsUpdating(true);
+    try {
+      await updatePreferences({
+        guidedToursEnabled: true,
+        contextualTooltipsEnabled: true,
+        gettingStartedEnabled: true,
+        pageIntroductionsEnabled: true,
+      });
+      toast.success('All onboarding guidance features have been enabled.');
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const handleResetLearning = async () => {
@@ -82,14 +121,29 @@ export default function OnboardingSettingsTab() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleReEnableAll}
-            className="btn-secondary px-3.5 py-2 text-xs font-semibold rounded-xl flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs"
-          >
-            <Sparkles size={13} className="text-primary dark:text-[#B7FF3C] [data-theme='graphite']_:text-[#3A82FF]" />
-            <span>Re-enable All Guidance</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+            <button
+              type="button"
+              disabled={isUpdating || allDisabled}
+              onClick={handleDisableAll}
+              className="btn-secondary px-3.5 py-2 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/40"
+              title="Turn off all 4 guidance features at once"
+            >
+              <EyeOff size={13} />
+              <span>Disable All</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isUpdating || allEnabled}
+              onClick={handleEnableAll}
+              className="btn-secondary px-3.5 py-2 text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+              title="Turn on all 4 guidance features at once"
+            >
+              <Sparkles size={13} className="text-primary dark:text-[#B7FF3C] [data-theme='graphite']_:text-[#3A82FF]" />
+              <span>Enable All</span>
+            </button>
+          </div>
         </div>
 
         {/* Progress Card */}
@@ -140,6 +194,49 @@ export default function OnboardingSettingsTab() {
           <p className="text-13 text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#A1ADBC] mt-0.5">
             Guidance is enabled by default for all staff. Turn individual features on or off according to your preference.
           </p>
+        </div>
+
+        {/* Master Control Bar */}
+        <div className="mb-5 p-3.5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gray-50/70 dark:bg-[#101612]/70 [data-theme='graphite']_:bg-[#111820]/70 border-gray-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647]">
+          <div className="flex items-center gap-2.5">
+            <div
+              className={cn(
+                "size-2.5 rounded-full shrink-0",
+                allEnabled
+                  ? "bg-emerald-500 animate-pulse"
+                  : allDisabled
+                  ? "bg-gray-400"
+                  : "bg-blue-500"
+              )}
+            />
+            <span className="text-13 font-medium text-gray-700 dark:text-[#C1CBC3] [data-theme='graphite']_:text-[#C1CAD4]">
+              {allEnabled
+                ? "All 4 guidance features are active"
+                : allDisabled
+                ? "All guidance features are disabled"
+                : `${activeCount} of 4 guidance features active`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              disabled={isUpdating || allDisabled}
+              onClick={handleDisableAll}
+              className="px-2.5 py-1 text-12 font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-40 cursor-pointer"
+            >
+              Disable all
+            </button>
+            <span className="text-gray-300 dark:text-gray-700 select-none">|</span>
+            <button
+              type="button"
+              disabled={isUpdating || allEnabled}
+              onClick={handleEnableAll}
+              className="px-2.5 py-1 text-12 font-medium rounded-lg text-primary dark:text-[#B7FF3C] [data-theme='graphite']_:text-[#3A82FF] hover:bg-primary/10 dark:hover:bg-[#B7FF3C]/10 transition-colors disabled:opacity-40 cursor-pointer"
+            >
+              Enable all
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-gray-100 dark:divide-[#29352D] [data-theme='graphite']_:divide-[#293647]">

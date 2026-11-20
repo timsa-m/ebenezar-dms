@@ -10,6 +10,36 @@ import { formatAmount, cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
 import PrintButton from "@/components/PrintButton";
+import type { Metadata } from "next";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let [loan, contract] = await Promise.all([
+    getLoanById(id),
+    getContractData(id),
+  ]);
+
+  let clientName = "Client";
+  const clientId = loan?.clientId || contract?.buyer?.id;
+  if (clientId) {
+    const client = await getClientById(clientId);
+    if (client) {
+      clientName = (`${client.firstName || ""} ${client.lastName || ""}`.trim() || client.fullName || "Client").trim();
+    } else if (contract?.buyer?.fullName) {
+      clientName = contract.buyer.fullName.trim();
+    }
+  } else if (contract?.buyer?.fullName) {
+    clientName = contract.buyer.fullName.trim();
+  }
+
+  return {
+    title: `${clientName} - Ebenezar LTD`,
+  };
+}
 
 export default async function StatementPage({
   params,
@@ -107,6 +137,14 @@ export default async function StatementPage({
     day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
 
+  const clientName = (
+    client
+      ? `${client.firstName || ""} ${client.lastName || ""}`.trim() || client.fullName || ""
+      : contract?.buyer?.fullName || ""
+  ).trim() || "Client";
+
+  const statementDocTitle = `${clientName} - Ebenezar LTD`;
+
   // Combine and sort chronological transaction ledger
   type LedgerEntry = {
     date: string;
@@ -176,12 +214,81 @@ export default async function StatementPage({
 
   return (
     <div className="statement-wrapper">
+      {/* Scoped styles to guarantee sidebar suppression and full-width document preview */}
+      <style>{`
+        body:has(.statement-wrapper) aside.sidebar,
+        body:has(.statement-wrapper) aside[aria-label="Main sidebar navigation"],
+        body:has(.statement-wrapper) aside[aria-label="Navigation drawer"],
+        body:has(.statement-wrapper) button[aria-label="Open Navigation Menu"] {
+          display: none !important;
+        }
+
+        body:has(.statement-wrapper) main > div {
+          padding: 0 !important;
+        }
+
+        body:has(.statement-wrapper) #main-scroll-canvas {
+          background-color: #F1F3F5 !important;
+        }
+
+        body:has(.statement-wrapper) .bg-mesh-gradient {
+          display: none !important;
+        }
+
+        .statement-wrapper {
+          background-color: #F1F3F5 !important;
+          min-height: 100vh;
+          padding: 2.75rem 1.5rem 5rem !important;
+        }
+
+        .statement-page {
+          max-width: 880px !important;
+          margin: 0 auto !important;
+          padding: 3.75rem 3.5rem 4.5rem !important;
+          background-color: #FFFFFF !important;
+          border-radius: 16px !important;
+          box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+        }
+
+        @media (max-width: 768px) {
+          .statement-wrapper {
+            padding: 1.25rem 0.75rem 3rem !important;
+          }
+          .statement-page {
+            padding: 2rem 1.25rem 2.75rem !important;
+            border-radius: 12px !important;
+          }
+        }
+
+        @media print {
+          @page {
+            margin: 14mm 16mm;
+            size: A4 portrait;
+          }
+          .statement-wrapper {
+            padding: 0 !important;
+            background: transparent !important;
+          }
+          .statement-page {
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100% !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+          }
+        }
+      `}</style>
+
+      {/* Dynamic document title for browser save-as-PDF */}
+      <title>{statementDocTitle}</title>
+
       {/* Print controls — hidden on print */}
-      <div className="no-print" style={{ maxWidth: "860px", margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
-        <Link href={`/loans/${id}`} className="btn-secondary" style={{ fontSize: "0.8125rem" }}>
+      <div className="no-print" style={{ maxWidth: "880px", margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", padding: "0 0.25rem" }}>
+        <Link href={`/loans/${id}`} className="btn-secondary" style={{ fontSize: "0.8125rem", padding: "0.55rem 1.125rem", borderRadius: "8px" }}>
           ← Back to Contracts
         </Link>
-        <PrintButton />
+        <PrintButton documentTitle={statementDocTitle} />
       </div>
       {/* Statement Document */}
       <div className="statement-page">
@@ -193,8 +300,8 @@ export default async function StatementPage({
             <div className="statement-logo-wrap">
               <Image
                 src="/icons/logo.png"
-                width={120}
-                height={120}
+                width={100}
+                height={100}
                 alt="Ebenezar Logo"
                 className="statement-logo-img"
                 style={{
@@ -203,7 +310,7 @@ export default async function StatementPage({
                 }} />
 
               <div className="statement-company-text">
-                <h3 className="statement-brand">Ebenezar</h3>
+                <h4 className="statement-brand">Ebenezar</h4>
                 <h5 className="statement-tagline">
                   Enterprises Car Bazaar
                 </h5>
@@ -219,6 +326,7 @@ export default async function StatementPage({
           </div>
         </div>
         <div className="statement-header-divider" />
+
 
         {/* Financial Summary Box */}
         {/*
@@ -362,6 +470,12 @@ export default async function StatementPage({
                   <span className="statement-field-label">Total Interest</span>
                   <span className="statement-field-value">{formatAmount(loan.totalInterest || 0)}</span>
                 </div>
+                <div className="statement-field">
+                  <span className="statement-field-label">Current Balance</span>
+                  <span className="statement-field-value" style={{ fontWeight: 700, color: currentBalance > 0 ? '#B91C1C' : '#047857' }}>
+                    {formatAmount(currentBalance)}
+                  </span>
+                </div>
               </>
             )}
             <div className="statement-field">
@@ -459,94 +573,97 @@ export default async function StatementPage({
         {/* Transaction Ledger */}
         <div className="statement-section">
           <p className="statement-section-title">Transaction History</p>
-          <table className="statement-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Description</th>
-                <th style={{ textAlign: "right" }}>Debit (KSH)</th>
-                <th style={{ textAlign: "right" }}>Payments (KSH)</th>
-                <th style={{ textAlign: "right" }}>Balance (KSH)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ledger.length === 0 && (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: "center", color: "#9CA3AF", padding: "2rem" }}>
-                    No transactions recorded.
-                  </td>
-                </tr>
-              )}
-              {ledger.map((entry, idx) => (
-                <tr key={idx}>
-                  <td style={{ whiteSpace: "nowrap" }}>
-                    {new Date(entry.date).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}
-                  </td>
-                  <td>
-                    <span style={{
-                      fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em",
-                      color: entry.type === "Repayment" ? "#047857" : entry.type === "Penalty" ? "#B91C1C" : "#1D4ED8",
-                    }}>
-                      {entry.type}
-                    </span>
-                  </td>
-                  <td style={{ color: "#374151" }}>{entry.description}</td>
-                  <td className={entry.debit > 0 ? "statement-table-debit" : ""} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                    {entry.debit > 0 ? entry.debit.toLocaleString("en-KE", { minimumFractionDigits: 2 }) : "—"}
-                  </td>
-                  <td className={entry.credit > 0 ? "statement-table-credit" : ""} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                    {entry.credit > 0 ? entry.credit.toLocaleString("en-KE", { minimumFractionDigits: 2 }) : "—"}
-                  </td>
-                  <td style={{ textAlign: "right", fontWeight: 700, fontVariantNumeric: "tabular-nums", color: entry.balance > 0 ? "#B91C1C" : "#047857" }}>
-                    {entry.balance.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Penalty Summary */}
-        {safePenalties.length > 0 && (
-          <div className="statement-section">
-            <p className="statement-section-title">Penalty Register</p>
+          <div className="statement-table-wrapper overflow-x-auto">
             <table className="statement-table">
               <thead>
                 <tr>
-                  <th>Date Applied</th>
-                  <th>Penalty Type</th>
-                  <th style={{ textAlign: "right" }}>Amount</th>
-                  <th>Applied By</th>
-                  <th>Reason</th>
-                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th style={{ textAlign: "right" }}>Debit (KSH)</th>
+                  <th style={{ textAlign: "right" }}>Payments (KSH)</th>
+                  <th style={{ textAlign: "right" }}>Balance (KSH)</th>
                 </tr>
               </thead>
               <tbody>
-                {safePenalties.map((p) => (
-                  <tr key={p.$id} style={{ opacity: p.status === "Reversed" ? 0.55 : 1 }}>
-                    <td>{new Date(p.dateApplied).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}</td>
-                    <td style={{ fontWeight: 600 }}>{p.penaltyType}</td>
-                    <td className="statement-table-debit" style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-                      {p.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                {ledger.length === 0 && (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: "center", color: "#9CA3AF", padding: "2.5rem 1rem" }}>
+                      No transactions recorded.
                     </td>
-                    <td>{p.appliedBy}</td>
-                    <td style={{ color: "#9CA3AF" }}>{p.comment || "—"}</td>
-                    <td style={{ fontWeight: 700, color: p.status === "Active" ? "#B91C1C" : "#9CA3AF", fontSize: "0.75rem" }}>
-                      {p.status}
+                  </tr>
+                )}
+                {ledger.map((entry, idx) => (
+                  <tr key={idx}>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {new Date(entry.date).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}
+                    </td>
+                    <td>
+                      <span style={{
+                        fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em",
+                        color: entry.type === "Repayment" ? "#047857" : entry.type === "Penalty" ? "#B91C1C" : "#1D4ED8",
+                      }}>
+                        {entry.type}
+                      </span>
+                    </td>
+                    <td style={{ color: "#374151" }}>{entry.description}</td>
+                    <td className={entry.debit > 0 ? "statement-table-debit" : ""} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      {entry.debit > 0 ? entry.debit.toLocaleString("en-KE", { minimumFractionDigits: 2 }) : "—"}
+                    </td>
+                    <td className={entry.credit > 0 ? "statement-table-credit" : ""} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      {entry.credit > 0 ? entry.credit.toLocaleString("en-KE", { minimumFractionDigits: 2 }) : "—"}
+                    </td>
+                    <td style={{ textAlign: "right", fontWeight: 700, fontVariantNumeric: "tabular-nums", color: entry.balance > 0 ? "#B91C1C" : "#047857" }}>
+                      {entry.balance.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Penalty Summary */}
+        {safePenalties.length > 0 && (
+          <div className="statement-section">
+            <p className="statement-section-title">Penalty Register</p>
+            <div className="statement-table-wrapper overflow-x-auto">
+              <table className="statement-table">
+                <thead>
+                  <tr>
+                    <th>Date Applied</th>
+                    <th>Penalty Type</th>
+                    <th style={{ textAlign: "right" }}>Amount</th>
+                    <th>Applied By</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {safePenalties.map((p) => (
+                    <tr key={p.$id} style={{ opacity: p.status === "Reversed" ? 0.55 : 1 }}>
+                      <td>{new Date(p.dateApplied).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}</td>
+                      <td style={{ fontWeight: 600 }}>{p.penaltyType}</td>
+                      <td className="statement-table-debit" style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                        {p.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                      </td>
+                      <td>{p.appliedBy}</td>
+                      <td style={{ color: "#9CA3AF" }}>{p.comment || "—"}</td>
+                      <td style={{ fontWeight: 700, color: p.status === "Active" ? "#B91C1C" : "#9CA3AF", fontSize: "0.75rem" }}>
+                        {p.status}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
 
         {/* Footer / Signature */}
-        <div style={{ marginTop: "3rem", paddingTop: "1.5rem", borderTop: "2px solid #111113" }}>
-
+        <div style={{ marginTop: "3.5rem", paddingTop: "1.5rem", borderTop: "2px solid #111113" }}>
           {/* Disclaimer */}
-          <div style={{ textAlign: "center", borderTop: "1px solid #E5E7EB", paddingTop: "1rem" }}>
+          <div style={{ textAlign: "center", borderTop: "1px solid #E5E7EB", paddingTop: "1.25rem" }}>
             <p style={{ fontSize: "0.6875rem", color: "#9CA3AF", lineHeight: 1.6 }}>
               This statement is auto-generated and is accurate as of the generation date. For disputes, contact your account manager.
             </p>

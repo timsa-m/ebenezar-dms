@@ -231,7 +231,7 @@ const Home = async () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <p className="text-11 font-bold text-gray-400 dark:text-[#A1ADA4] uppercase tracking-widest">{label}</p>
-                {helpTerm && <HelpIndicator term={helpTerm} />}
+                {helpTerm && <HelpIndicator term={helpTerm} side="bottom" align="start" />}
               </div>
               <div className={cn('p-1.5 rounded-lg ring-1 transition-colors', bg, ring, color)}>
                 {icon}

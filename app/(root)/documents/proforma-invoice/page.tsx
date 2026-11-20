@@ -43,7 +43,7 @@ export default async function ProformaInvoicePage() {
   }));
 
   return (
-    <div className="flex flex-col w-full h-full bg-neutral-50/50">
+    <div className="flex flex-col w-full h-full bg-neutral-50/50 dark:bg-[#090C0A] [data-theme='graphite']_:bg-[#0c1015]">
       <ProformaInvoiceClient agreements={formattedAgreements} allowEdit={true} />
     </div>
   );

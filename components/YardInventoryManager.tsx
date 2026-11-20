@@ -913,7 +913,7 @@ export default function YardInventoryManager({
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1ADA4] truncate flex items-center gap-1">
               In Yard Stock
-              <HelpIndicator term="in-stock" />
+              <HelpIndicator term="in-stock" side="bottom" align="start" />
             </span>
             <span className="badge badge-success text-[9px] sm:text-[10px] px-1.5 py-0.5 shrink-0">
               Ready

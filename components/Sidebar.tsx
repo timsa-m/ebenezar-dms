@@ -385,6 +385,11 @@ const Sidebar = ({ user, initialUnreadMessages = 0 }: SiderbarProps) => {
     [pathname]
   )
 
+  // Suppress sidebar and mobile controls completely on statement pages
+  if (pathname?.includes('/statement')) {
+    return null
+  }
+
   return (
     <TooltipProvider delayDuration={150}>
       {/* ── Mobile Menu Trigger Button (visible only on mobile < md) ── */}

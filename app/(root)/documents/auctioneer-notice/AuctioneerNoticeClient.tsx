@@ -137,6 +137,14 @@ export function formatDateToWords(date: Date | null | undefined): string {
   return `${dayWord} day of ${monthWord}, ${yearWord}`;
 }
 
+export function formatCc(val?: string | number | null): string {
+  if (!val) return '';
+  const s = String(val).trim().toLowerCase();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return `${s}cc`;
+  return s.replace(/\s*cc$/i, 'cc');
+}
+
 export function formatDateToOrdinal(date: Date | null | undefined): string {
   if (!date || !(date instanceof Date) || isNaN(date.getTime())) return '';
   const day = date.getDate();
@@ -163,6 +171,7 @@ export interface AgreementSummary {
   vehicleEngine?: string;
   vehicleColor?: string;
   vehicleYear?: string;
+  vehicleEngineCapacity?: string;
   backHref?: string;
   allowEdit?: boolean;
 }
@@ -182,6 +191,7 @@ export interface AuctioneerNoticeData {
   vehicleChassis: string;
   vehicleEngine: string;
   vehicleColor: string;
+  vehicleEngineCapacity?: string;
   outstandingBalance: number;
   signatoryName: string;
   signatoryRole: string;
@@ -263,7 +273,7 @@ export const AuctioneerNoticeDocument: React.FC<AuctioneerNoticeProps> = ({
   return (
     <div
       ref={printRef}
-      className="auctioneer-document-container relative bg-white shadow-xl border border-neutral-200 print:shadow-none print:border-none print:m-0"
+      className="auctioneer-document-container relative bg-white text-black shadow-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] print:shadow-none print:border-none print:m-0"
       style={{
         width: '210mm',
         minHeight: '297mm',
@@ -469,6 +479,23 @@ export const AuctioneerNoticeDocument: React.FC<AuctioneerNoticeProps> = ({
                 />
               ) : (
                 <span className="font-medium text-neutral-900">{data.vehicleColor || 'N/A'}</span>
+              )}
+            </div>
+            <div>
+              <span className="font-semibold text-neutral-700">Rating, cc: </span>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={data.vehicleEngineCapacity || ''}
+                  onChange={(e) => onChange({ vehicleEngineCapacity: e.target.value.toLowerCase() })}
+                  className="agreement-inline-input text-xs lowercase"
+                  style={{ width: '100px' }}
+                  placeholder="e.g. 1990cc"
+                />
+              ) : (
+                <span className="font-bold text-xs text-neutral-900 lowercase">
+                  {data.vehicleEngineCapacity ? data.vehicleEngineCapacity.toLowerCase() : 'N/A'}
+                </span>
               )}
             </div>
           </div>
@@ -759,6 +786,7 @@ export default function AuctioneerNoticeClient({
     vehicleChassis: '',
     vehicleEngine: '',
     vehicleColor: '',
+    vehicleEngineCapacity: '',
     outstandingBalance: 0,
     signatoryName: 'Authorized Signatory',
     signatoryRole: 'For: Ebenezar Enterprises Limited',
@@ -784,6 +812,9 @@ export default function AuctioneerNoticeClient({
       vehicleChassis: selectedAgreement.vehicleChassis || '',
       vehicleEngine: selectedAgreement.vehicleEngine || '',
       vehicleColor: selectedAgreement.vehicleColor || '',
+      vehicleEngineCapacity: selectedAgreement.vehicleEngineCapacity
+        ? formatCc(selectedAgreement.vehicleEngineCapacity)
+        : '',
       outstandingBalance: balanceNum,
     }));
   }, [selectedAgreement, today]);
@@ -905,50 +936,20 @@ export default function AuctioneerNoticeClient({
       {/* Top Header Navigation */}
       <section className="w-full mb-6 animate-fade-in no-print print:!hidden print:hidden">
         <header className="page-header no-print print:!hidden print:hidden">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-            }}
-          >
+          <div className="flex items-center gap-4 flex-wrap justify-between">
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginBottom: '0.25rem',
-                }}
-              >
+              <div className="flex items-center gap-3 mb-1">
                 <Link
                   href={backHref}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.375rem',
-                    fontSize: '0.75rem',
-                    color: '#9CA3AF',
-                    textDecoration: 'none',
-                  }}
+                  className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:text-[#A1ADA4] dark:hover:text-[#F4F7F4] [data-theme='graphite']_:text-[#8E9CAE] [data-theme='graphite']_:hover:text-[#FFFFFF] transition-colors"
                 >
                   <ArrowLeft size={13} /> Documents
                 </Link>
               </div>
-              <h1
-                style={{
-                  fontSize: '1.375rem',
-                  fontWeight: 800,
-                  color: '#111113',
-                  letterSpacing: '-0.02em',
-                  margin: 0,
-                }}
-              >
+              <h1 className="text-[1.375rem] font-extrabold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] tracking-tight m-0">
                 Auctioneer Notice Generator
               </h1>
-              <p style={{ fontSize: '0.8125rem', color: '#9CA3AF', marginTop: '0.25rem' }}>
+              <p className="text-[0.8125rem] text-neutral-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] mt-1">
                 Generate an official repossession instruction notice to auctioneers for defaulted contracts.
               </p>
             </div>
@@ -959,16 +960,16 @@ export default function AuctioneerNoticeClient({
                   <button
                     type="button"
                     onClick={() => setIsEditing(!isEditing)}
-                    className="badge badge-primary h-10 w-36 shadow-sm flex items-center justify-center gap-2 px-4 py-2 border border-neutral-300 bg-white text-neutral-800 rounded-lg font-medium hover:bg-neutral-50 transition-colors shadow-sm text-sm"
+                    className="badge badge-primary h-10 w-36 shadow-sm flex items-center justify-center gap-2 px-4 py-2 border border-neutral-300 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] text-neutral-800 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] rounded-xl font-medium hover:bg-neutral-50 dark:hover:bg-[#1D2920] [data-theme='graphite']_:hover:bg-[#1E2B3A] transition-colors shadow-sm text-sm"
                   >
-                    <Edit3 className="w-4 h-4 text-neutral-600" />
+                    <Edit3 className="w-4 h-4 text-neutral-600 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE]" />
                     {isEditing ? 'Preview Document' : 'Edit Notice'}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="btn btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-sm text-sm"
+                  className="btn btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm text-sm"
                 >
                   <Printer className="w-4 h-4" />
                   Print Notice
@@ -983,10 +984,10 @@ export default function AuctioneerNoticeClient({
       <main className="w-full flex flex-col lg:flex-row items-start gap-8 print:p-0 print:m-0 print:w-full print:max-w-none">
         {/* Left Sidebar: Controls & Selection */}
         <div className="w-full lg:w-96 flex-shrink-0 flex flex-col gap-6 lg:sticky lg:top-6 no-print print:hidden">
-          <div className="card-premium p-6">
+          <div className="card-premium dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] p-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="flex flex-col gap-2">
-                <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                   <UserCheck className="size-3.5" />
                   Select Contract
                 </label>
@@ -1000,7 +1001,7 @@ export default function AuctioneerNoticeClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                   <Car className="size-3.5" />
                   Vehicle Selection
                 </label>
@@ -1015,16 +1016,16 @@ export default function AuctioneerNoticeClient({
 
               {selectedAgreement && (
                 <>
-                  <div className="border-t border-neutral-100 -my-1" />
+                  <div className="border-t border-neutral-100 dark:border-[#29352D]/60 [data-theme='graphite']_:border-[#293647]/60 -my-1" />
 
                   {/* Outstanding Balance with Thousand Separator Formatting */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                       <Banknote className="size-3.5" />
                       Outstanding Arrears / Balance (KSH)
                     </label>
-                    <div className="flex items-center h-11 w-full rounded-xl border border-neutral-200 bg-white shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all px-3.5">
-                      <span className="text-xs font-bold text-neutral-500 select-none flex-shrink-0 mr-2">
+                    <div className="flex items-center h-11 w-full rounded-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#101612] [data-theme='graphite']_:bg-[#111820] shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all px-3.5">
+                      <span className="text-xs font-bold text-neutral-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] select-none flex-shrink-0 mr-2">
                         Ksh
                       </span>
                       <input
@@ -1032,12 +1033,12 @@ export default function AuctioneerNoticeClient({
                         inputMode="numeric"
                         value={data.outstandingBalance ? data.outstandingBalance.toLocaleString('en-US') : ''}
                         onChange={handleBalanceChange}
-                        className="w-full h-full bg-transparent text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+                        className="w-full h-full bg-transparent text-sm font-semibold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] placeholder:text-neutral-400 dark:placeholder:text-[#A1ADA4] [data-theme='graphite']_:placeholder:text-[#8E9CAE] focus:outline-none"
                         placeholder="0"
                       />
                     </div>
                     {data.outstandingBalance > 0 && (
-                      <p className="text-[11px] text-neutral-400 italic">
+                      <p className="text-[11px] text-neutral-400 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] italic">
                         {numberToWords(data.outstandingBalance)} Kenyan Shillings Only
                       </p>
                     )}
@@ -1046,7 +1047,7 @@ export default function AuctioneerNoticeClient({
                   {/* Notice Effective Date */}
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                      <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                         <Calendar className="size-3.5" />
                         Notice Effective Date
                       </label>
@@ -1058,7 +1059,7 @@ export default function AuctioneerNoticeClient({
                             "badge badge-primary px-2 py-0.5 rounded transition-all font-semibold cursor-pointer",
                             dateFormatMode === 'words'
                               ? "bg-blue-600 text-white shadow-xs"
-                              : "text-neutral-500 hover:text-neutral-800 bg-neutral-100"
+                              : "text-neutral-500 hover:text-neutral-800 bg-neutral-100 dark:bg-[#101612] dark:text-[#A1ADA4] dark:hover:text-[#F4F7F4] [data-theme='graphite']_:bg-[#111820] [data-theme='graphite']_:text-[#8E9CAE] [data-theme='graphite']_:hover:text-[#FFFFFF]"
                           )}
                         >
                           Words
@@ -1070,7 +1071,7 @@ export default function AuctioneerNoticeClient({
                             "badge badge-primary px-2 py-0.5 rounded transition-all font-semibold cursor-pointer",
                             dateFormatMode === 'ordinal'
                               ? "bg-blue-600 text-white shadow-xs"
-                              : "text-neutral-500 hover:text-neutral-800 bg-neutral-100"
+                              : "text-neutral-500 hover:text-neutral-800 bg-neutral-100 dark:bg-[#101612] dark:text-[#A1ADA4] dark:hover:text-[#F4F7F4] [data-theme='graphite']_:bg-[#111820] [data-theme='graphite']_:text-[#8E9CAE] [data-theme='graphite']_:hover:text-[#FFFFFF]"
                           )}
                         >
                           Ordinal
@@ -1086,7 +1087,7 @@ export default function AuctioneerNoticeClient({
                     />
 
                     {data.noticeDate && (
-                      <p className="text-[11px] text-neutral-400 italic">
+                      <p className="text-[11px] text-neutral-400 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] italic">
                         {data.noticeDate}
                       </p>
                     )}
@@ -1094,7 +1095,7 @@ export default function AuctioneerNoticeClient({
 
                   {/* Auctioneer Firm Name */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                       <Building2 className="size-3.5" />
                       Auctioneer Firm Name
                     </label>
@@ -1102,14 +1103,14 @@ export default function AuctioneerNoticeClient({
                       type="text"
                       value={data.auctioneerName}
                       onChange={(e) => handleDataChange({ auctioneerName: e.target.value })}
-                      className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-semibold text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
+                      className="h-11 w-full rounded-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#101612] [data-theme='graphite']_:bg-[#111820] px-3.5 text-sm font-semibold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] shadow-sm placeholder:text-neutral-400 dark:placeholder:text-[#A1ADA4] [data-theme='graphite']_:placeholder:text-[#8E9CAE] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all uppercase"
                       placeholder="[AUCTIONEER FIRM NAME]"
                     />
                   </div>
 
                   {/* Auctioneer Address */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                       <MapPin className="size-3.5" />
                       Auctioneer Address / Location
                     </label>
@@ -1117,14 +1118,14 @@ export default function AuctioneerNoticeClient({
                       type="text"
                       value={data.auctioneerAddress}
                       onChange={(e) => handleDataChange({ auctioneerAddress: e.target.value })}
-                      className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-semibold text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      className="h-11 w-full rounded-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#101612] [data-theme='graphite']_:bg-[#111820] px-3.5 text-sm font-semibold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] shadow-sm placeholder:text-neutral-400 dark:placeholder:text-[#A1ADA4] [data-theme='graphite']_:placeholder:text-[#8E9CAE] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
                       placeholder="P.O BOX ... - KISUMU"
                     />
                   </div>
 
                   {/* Signatory Name */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                       <FileText className="size-3.5" />
                       Authorized Signatory
                     </label>
@@ -1132,7 +1133,7 @@ export default function AuctioneerNoticeClient({
                       type="text"
                       value={data.signatoryName}
                       onChange={(e) => handleDataChange({ signatoryName: e.target.value })}
-                      className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-semibold text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      className="h-11 w-full rounded-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#101612] [data-theme='graphite']_:bg-[#111820] px-3.5 text-sm font-semibold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] shadow-sm placeholder:text-neutral-400 dark:placeholder:text-[#A1ADA4] [data-theme='graphite']_:placeholder:text-[#8E9CAE] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
                       placeholder="Authorized Signatory"
                     />
                   </div>
@@ -1145,8 +1146,8 @@ export default function AuctioneerNoticeClient({
         {/* Right Section: Document Canvas */}
         <div className="flex-1 flex justify-center print:block print:w-full print:h-full overflow-x-auto">
           {!selectedAgreement ? (
-            <div className="w-full h-full min-h-[400px] border-2 border-dashed border-neutral-200 rounded-xl flex flex-col items-center justify-center text-neutral-400 print:hidden">
-              <FileText className="w-12 h-12 mb-4 text-neutral-300" />
+            <div className="w-full h-full min-h-[400px] border-2 border-dashed border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white/40 dark:bg-[#151D17]/40 [data-theme='graphite']_:bg-[#161F2A]/40 rounded-xl flex flex-col items-center justify-center text-neutral-400 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] print:hidden">
+              <FileText className="w-12 h-12 mb-4 text-neutral-300 dark:text-neutral-600 [data-theme='graphite']_:text-neutral-500" />
               <p>Select a contract or vehicle to generate the repossession notice.</p>
             </div>
           ) : (

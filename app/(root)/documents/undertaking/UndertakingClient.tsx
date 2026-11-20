@@ -79,6 +79,14 @@ export const PRESET_FINANCIERS: FinancierPreset[] = [
   },
 ];
 
+export function formatCc(val?: string | number | null): string {
+  if (!val) return '';
+  const s = String(val).trim().toLowerCase();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return `${s}cc`;
+  return s.replace(/\s*cc$/i, 'cc');
+}
+
 export interface AgreementSummary {
   id: string;
   contractNo: string;
@@ -97,6 +105,7 @@ export interface AgreementSummary {
   vehicleEngine?: string;
   vehicleColor?: string;
   vehicleYear?: string;
+  vehicleEngineCapacity?: string;
   backHref?: string;
   allowEdit?: boolean;
 }
@@ -113,6 +122,7 @@ export interface LetterOfUndertakingData {
   incomingLetterDate: string;
   vehicleReg: string;
   vehicleMakeModel?: string;
+  vehicleEngineCapacity?: string;
   clientName: string;
   clientPrefix: string;
   jointParty: string;
@@ -223,7 +233,7 @@ export const LetterOfUndertaking: React.FC<LetterOfUndertakingProps> = ({
   return (
     <div
       ref={printRef}
-      className="undertaking-document-container relative bg-white shadow-xl border border-neutral-200 print:shadow-none print:border-none print:m-0"
+      className="undertaking-document-container relative bg-white text-black shadow-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] print:shadow-none print:border-none print:m-0"
       style={{
         width: '210mm',
         minHeight: '297mm',
@@ -381,7 +391,8 @@ export const LetterOfUndertaking: React.FC<LetterOfUndertakingProps> = ({
           ) : (
             <strong className="font-bold text-neutral-950 tracking-wide">{data.vehicleReg}</strong>
           )}
-          {data.vehicleMakeModel && <span> {data.vehicleMakeModel}</span>}.
+          {data.vehicleMakeModel && <span> {data.vehicleMakeModel}</span>}
+          {data.vehicleEngineCapacity && <span className="lowercase"> ({data.vehicleEngineCapacity.toLowerCase()})</span>}.
         </p>
 
         {/* Paragraph 2 */}
@@ -824,6 +835,7 @@ export default function UndertakingClient({
     incomingLetterDate: today,
     vehicleReg: '',
     vehicleMakeModel: '',
+    vehicleEngineCapacity: '',
     clientName: '',
     clientPrefix: '',
     jointParty: 'Momentum Credit Limited',
@@ -857,6 +869,9 @@ export default function UndertakingClient({
       paymentDueDate: today,
       vehicleReg: selectedAgreement.vehicleReg || '',
       vehicleMakeModel: fullMakeModel,
+      vehicleEngineCapacity: selectedAgreement.vehicleEngineCapacity
+        ? formatCc(selectedAgreement.vehicleEngineCapacity)
+        : '',
       clientName: clientUpper,
       refSubject: `LOAN FOR ${clientUpper || 'CLIENT'}.`,
       loanAmount: balanceNum,
@@ -969,50 +984,20 @@ export default function UndertakingClient({
       {/* Top Header Navigation */}
       <section className="w-full mb-6 animate-fade-in no-print print:!hidden print:hidden">
         <header className="page-header no-print print:!hidden print:hidden">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-            }}
-          >
+          <div className="flex items-center gap-4 flex-wrap justify-between">
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginBottom: '0.25rem',
-                }}
-              >
+              <div className="flex items-center gap-3 mb-1">
                 <Link
                   href={backHref}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.375rem',
-                    fontSize: '0.75rem',
-                    color: '#9CA3AF',
-                    textDecoration: 'none',
-                  }}
+                  className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:text-[#A1ADA4] dark:hover:text-[#F4F7F4] [data-theme='graphite']_:text-[#8E9CAE] [data-theme='graphite']_:hover:text-[#FFFFFF] transition-colors"
                 >
                   <ArrowLeft size={13} /> Documents
                 </Link>
               </div>
-              <h1
-                style={{
-                  fontSize: '1.375rem',
-                  fontWeight: 800,
-                  color: '#111113',
-                  letterSpacing: '-0.02em',
-                  margin: 0,
-                }}
-              >
+              <h1 className="text-[1.375rem] font-extrabold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] tracking-tight m-0">
                 Letter of Undertaking Generator
               </h1>
-              <p style={{ fontSize: '0.8125rem', color: '#9CA3AF', marginTop: '0.25rem' }}>
+              <p className="text-[0.8125rem] text-neutral-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] mt-1">
                 Generate a formal undertaking to release the original logbook to financiers upon loan settlement.
               </p>
             </div>
@@ -1023,16 +1008,16 @@ export default function UndertakingClient({
                   <button
                     type="button"
                     onClick={() => setIsEditing(!isEditing)}
-                    className="badge badge-primary h-10 w-36 shadow-sm flex items-center justify-center gap-2 px-4 py-2 border border-neutral-300 bg-white text-neutral-800 rounded-lg font-medium hover:bg-neutral-50 transition-colors shadow-sm text-sm"
+                    className="badge badge-primary h-10 w-36 shadow-sm flex items-center justify-center gap-2 px-4 py-2 border border-neutral-300 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] text-neutral-800 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] rounded-xl font-medium hover:bg-neutral-50 dark:hover:bg-[#1D2920] [data-theme='graphite']_:hover:bg-[#1E2B3A] transition-colors shadow-sm text-sm"
                   >
-                    <Edit3 className="w-4 h-4 text-neutral-600" />
+                    <Edit3 className="w-4 h-4 text-neutral-600 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE]" />
                     {isEditing ? 'Preview Document' : 'Edit Letter'}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="btn btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-sm text-sm"
+                  className="btn btn-primary flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm text-sm"
                 >
                   <Printer className="w-4 h-4" />
                   Print Letter
@@ -1047,10 +1032,10 @@ export default function UndertakingClient({
       <main className="w-full flex flex-col lg:flex-row items-start gap-8 print:p-0 print:m-0 print:w-full print:max-w-none">
         {/* Left Sidebar: Controls & Selection */}
         <div className="w-full lg:w-96 flex-shrink-0 flex flex-col gap-6 lg:sticky lg:top-6 no-print print:hidden">
-          <div className="card-premium p-6">
+          <div className="card-premium dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] p-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="flex flex-col gap-2">
-                <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                   <UserCheck className="size-3.5" />
                   Select Contract
                 </label>
@@ -1064,7 +1049,7 @@ export default function UndertakingClient({
               </div>
 
               <div className="flex flex-col gap-2">
-                <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                   <Car className="size-3.5" />
                   Vehicle Selection
                 </label>
@@ -1079,10 +1064,10 @@ export default function UndertakingClient({
 
               {selectedAgreement && (
                 <>
-                  <div className="border-t border-neutral-100 -my-1" />
+                  <div className="border-t border-neutral-100 dark:border-[#29352D]/60 [data-theme='graphite']_:border-[#293647]/60 -my-1" />
 
                   <div className="flex flex-col gap-2">
-                    <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                       <Building2 className="size-3.5" />
                       Select Financier
                     </label>
@@ -1090,7 +1075,7 @@ export default function UndertakingClient({
                       <Building2
                         className={cn(
                           "pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 z-10 transition-colors",
-                          selectedFinancier ? "text-indigo-600" : "text-slate-400 group-hover:text-slate-500"
+                          selectedFinancier ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 dark:text-[#A1ADA4] group-hover:text-slate-500"
                         )}
                       />
                       <Select
@@ -1111,15 +1096,15 @@ export default function UndertakingClient({
                           className={cn(
                             "items-center justify-between flex gap-3 h-11 w-full rounded-xl border pl-10 pr-4 text-sm font-semibold transition-all focus:outline-none focus:ring-2 cursor-pointer shadow-sm",
                             selectedFinancier
-                              ? "border-indigo-200 bg-indigo-50/50 text-indigo-950 focus:border-indigo-500 focus:ring-indigo-500/15"
-                              : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/15"
+                              ? "border-indigo-200 dark:border-indigo-900/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-950 dark:text-indigo-200 focus:border-indigo-500 focus:ring-indigo-500/15"
+                              : "border-slate-200/90 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#101612] [data-theme='graphite']_:bg-[#111820] text-slate-700 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] hover:border-slate-300 dark:hover:border-slate-600 focus:border-indigo-500 focus:ring-indigo-500/15"
                           )}
                         >
                           <SelectValue placeholder="Choose financier preset..." />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="dark:bg-[#151D17] [data-theme='graphite']_:bg-[#161F2A] dark:border-[#29352D] [data-theme='graphite']_:border-[#293647]">
                           {PRESET_FINANCIERS.map((f) => (
-                            <SelectItem key={f.id} value={f.id} className="cursor-pointer text-sm font-medium">
+                            <SelectItem key={f.id} value={f.id} className="cursor-pointer text-sm font-medium dark:text-[#F4F7F4] dark:focus:bg-[#1D2920] [data-theme='graphite']_:focus:bg-[#1E2B3A]">
                               {f.shortName}
                             </SelectItem>
                           ))}
@@ -1129,12 +1114,12 @@ export default function UndertakingClient({
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <label className="text-12 font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <label className="text-12 font-bold text-gray-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] uppercase tracking-widest flex items-center gap-2">
                       <Banknote className="size-3.5" />
                       Outstanding Loan (KSH)
                     </label>
-                    <div className="flex items-center h-11 w-full rounded-xl border border-neutral-200 bg-white shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all px-3.5 gap-2">
-                      <span className="text-xs font-bold text-neutral-500 select-none flex-shrink-0">
+                    <div className="flex items-center h-11 w-full rounded-xl border border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white dark:bg-[#101612] [data-theme='graphite']_:bg-[#111820] shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all px-3.5 gap-2">
+                      <span className="text-xs font-bold text-neutral-500 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] select-none flex-shrink-0">
                         Ksh
                       </span>
                       <input
@@ -1142,12 +1127,12 @@ export default function UndertakingClient({
                         inputMode="numeric"
                         value={data.loanAmount ? data.loanAmount.toLocaleString('en-US') : ''}
                         onChange={handleLoanAmountChange}
-                        className="w-full h-full bg-transparent text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+                        className="w-full h-full bg-transparent text-sm font-semibold text-neutral-900 dark:text-[#F4F7F4] [data-theme='graphite']_:text-[#FFFFFF] placeholder:text-neutral-400 dark:placeholder:text-[#A1ADA4] [data-theme='graphite']_:placeholder:text-[#8E9CAE] focus:outline-none"
                         placeholder="0"
                       />
                     </div>
                     {data.loanAmount > 0 && (
-                      <p className="text-[11px] text-neutral-400 italic">
+                      <p className="text-[11px] text-neutral-400 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] italic">
                         {formatCurrencyInWords(data.loanAmount)}
                       </p>
                     )}
@@ -1161,8 +1146,8 @@ export default function UndertakingClient({
         {/* Right Section: Document Canvas */}
         <div className="flex-1 flex justify-center print:block print:w-full print:h-full overflow-x-auto">
           {!selectedAgreement ? (
-            <div className="w-full h-full min-h-[400px] border-2 border-dashed border-neutral-200 rounded-xl flex flex-col items-center justify-center text-neutral-400 print:hidden">
-              <FileText className="w-12 h-12 mb-4 text-neutral-300" />
+            <div className="w-full h-full min-h-[400px] border-2 border-dashed border-neutral-200 dark:border-[#29352D] [data-theme='graphite']_:border-[#293647] bg-white/40 dark:bg-[#151D17]/40 [data-theme='graphite']_:bg-[#161F2A]/40 rounded-xl flex flex-col items-center justify-center text-neutral-400 dark:text-[#A1ADA4] [data-theme='graphite']_:text-[#8E9CAE] print:hidden">
+              <FileText className="w-12 h-12 mb-4 text-neutral-300 dark:text-neutral-600 [data-theme='graphite']_:text-neutral-500" />
               <p>Select a contract or vehicle to generate the letter of undertaking.</p>
             </div>
           ) : (

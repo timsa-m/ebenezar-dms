@@ -55,37 +55,42 @@ export async function getOnboardingPreferences(): Promise<OnboardingPreferences>
  * Update the user's guidance preferences (e.g. from Settings > Help & Guidance).
  */
 export async function updateOnboardingPreferences(
-  prefs: Partial<OnboardingPreferences>
+  prefs: Partial<OnboardingPreferences>,
+  currentClientPrefs?: OnboardingPreferences
 ): Promise<{ success: boolean; preferences?: OnboardingPreferences; error?: string }> {
   try {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
 
-    if (!user) {
-      return { success: false, error: 'Unauthorized' };
+    // Use currentClientPrefs if provided, or query existing preferences from server
+    let base = currentClientPrefs;
+    if (!base) {
+      base = await getOnboardingPreferences();
     }
 
-    const current = await getOnboardingPreferences();
     const updated: OnboardingPreferences = {
-      ...current,
+      ...DEFAULT_PREFERENCES,
+      ...base,
       ...prefs,
       updatedAt: new Date().toISOString(),
     };
 
-    const admin = createSupabaseAdminClient();
-    const { error } = await admin
-      .from('onboarding_preferences')
-      .upsert({
-        user_id: user.id,
-        guided_tours_enabled: updated.guidedToursEnabled,
-        contextual_tooltips_enabled: updated.contextualTooltipsEnabled,
-        getting_started_enabled: updated.gettingStartedEnabled,
-        page_introductions_enabled: updated.pageIntroductionsEnabled,
-        updated_at: updated.updatedAt,
-      }, { onConflict: 'user_id' });
+    if (user) {
+      const admin = createSupabaseAdminClient();
+      const { error } = await admin
+        .from('onboarding_preferences')
+        .upsert({
+          user_id: user.id,
+          guided_tours_enabled: updated.guidedToursEnabled,
+          contextual_tooltips_enabled: updated.contextualTooltipsEnabled,
+          getting_started_enabled: updated.gettingStartedEnabled,
+          page_introductions_enabled: updated.pageIntroductionsEnabled,
+          updated_at: updated.updatedAt,
+        }, { onConflict: 'user_id' });
 
-    if (error) {
-      console.warn('updateOnboardingPreferences db error (saving to session):', error.message);
+      if (error) {
+        console.warn('updateOnboardingPreferences db error (saving to session):', error.message);
+      }
     }
 
     try {
