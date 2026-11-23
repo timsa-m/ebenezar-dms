@@ -103,6 +103,21 @@ export async function recordVehiclePurchase(params: RecordVehiclePurchaseParams)
       console.warn("[recordVehiclePurchase] Note on updating vehicles columns:", vehUpdateErr);
     }
 
+    try {
+      const { emitAutomationEvent } = await import('@/lib/automation/outbox');
+      emitAutomationEvent({
+        eventType: 'vehicle.purchase_recorded',
+        entityType: 'vehicle',
+        entityId: params.vehicleId,
+        payload: {
+          purchaseNo,
+          sellerName: params.sellerName,
+          purchasePrice: params.purchasePrice,
+          purchaseDate,
+        },
+      }).catch((autoErr) => console.warn('[recordVehiclePurchase] Automation event warning:', autoErr));
+    } catch {}
+
     revalidatePath("/", "layout");
 
     return {

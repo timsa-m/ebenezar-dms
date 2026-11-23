@@ -479,6 +479,14 @@ export async function saveAccessoryRecords(
       await autoRaiseAccessoryDiscrepancies(supabase, handoverId, vehicleId, accessories, user.$id, staffName);
     }
 
+    // Two-way sync: Update corresponding tasks in Todoist
+    try {
+      const { syncDmsAccessoriesToTodoist } = await import('@/lib/todoist/dms-sync');
+      await syncDmsAccessoriesToTodoist(vehicleId, accessories, false);
+    } catch (syncErr) {
+      console.warn('[saveAccessoryRecords] Todoist sync non-blocking warning:', syncErr);
+    }
+
     await logHandoverAudit(supabase, {
       handoverId,
       vehicleId,
@@ -947,6 +955,14 @@ export async function saveIncomingHandoverComplete(
       saveHandoverStore(store);
     } catch {}
 
+    // Two-way sync: Update corresponding tasks in Todoist
+    try {
+      const { syncDmsAccessoriesToTodoist } = await import('@/lib/todoist/dms-sync');
+      await syncDmsAccessoriesToTodoist(params.vehicleId, params.accessories || [], params.isSubmit);
+    } catch (syncErr) {
+      console.warn('[saveIncomingHandoverComplete] Todoist sync non-blocking warning:', syncErr);
+    }
+
     revalidateVehiclePaths(params.vehicleId);
 
     // Return fresh handover data immediately to eliminate follow-up getVehicleHandoverData call
@@ -1065,6 +1081,23 @@ export async function createOutgoingHandover(vehicleId: string) {
       performedByName: staffName,
     });
 
+    if (initialStatus === 'cleared') {
+      try {
+        const { emitAutomationEvent } = await import('@/lib/automation/outbox');
+        emitAutomationEvent({
+          eventType: 'handover.outgoing_cleared',
+          entityType: 'vehicle',
+          entityId: vehicleId,
+          payload: {
+            vehicle,
+            clearanceStatus: 'cleared',
+            clientName: record.client_name,
+            handoverId: record.id,
+          },
+        }).catch((e) => console.warn('[createOutgoingHandover] Automation event warn:', e));
+      } catch {}
+    }
+
     revalidateVehiclePaths(vehicleId);
     return { success: true, handoverId: record.id, record };
   } catch (err: any) {
@@ -1132,6 +1165,20 @@ export async function approveFinancialException(
       performedByUserId: user.$id,
       performedByName: staffName,
     });
+
+    try {
+      const { emitAutomationEvent } = await import('@/lib/automation/outbox');
+      emitAutomationEvent({
+        eventType: 'handover.outgoing_cleared',
+        entityType: 'vehicle',
+        entityId: vehicleId,
+        payload: {
+          clearanceStatus: 'exception_approved',
+          reason,
+          handoverId,
+        },
+      }).catch((e) => console.warn('[approveFinancialException] Automation event warn:', e));
+    } catch {}
 
     revalidateVehiclePaths(vehicleId);
     return { success: true };
@@ -1435,6 +1482,14 @@ export async function saveOutgoingHandoverComplete(
       saveHandoverStore(store);
     } catch {}
 
+    // Two-way sync: Update corresponding tasks in Todoist
+    try {
+      const { syncDmsAccessoriesToTodoist } = await import('@/lib/todoist/dms-sync');
+      await syncDmsAccessoriesToTodoist(params.vehicleId, params.accessories || [], params.isSubmit);
+    } catch (syncErr) {
+      console.warn('[saveIncomingHandoverComplete] Todoist sync non-blocking warning:', syncErr);
+    }
+
     revalidateVehiclePaths(params.vehicleId);
 
     const freshData = await getVehicleHandoverData(params.vehicleId);
@@ -1532,6 +1587,14 @@ export async function saveLogbookTransfer(params: SaveLogbookTransferParams) {
       performedByUserId: user.$id,
       performedByName: staffName,
     });
+
+    // Two-way sync: Update logbook transfer tasks in Todoist
+    try {
+      const { syncDmsLogbookTransferToTodoist } = await import('@/lib/todoist/dms-sync');
+      await syncDmsLogbookTransferToTodoist(params.vehicleId, params.status, params.transferReferenceNo);
+    } catch (syncErr) {
+      console.warn('[saveLogbookTransfer] Todoist sync non-blocking warning:', syncErr);
+    }
 
     revalidateVehiclePaths(params.vehicleId);
     return { success: true };

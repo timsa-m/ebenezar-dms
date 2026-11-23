@@ -30,6 +30,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import OnboardingSettingsTab from '@/components/onboarding/OnboardingSettingsTab';
+import TodoistIntegrationTab from '@/components/integrations/todoist/TodoistIntegrationTab';
 
 export default function SettingsLayout({
   user,
@@ -1075,8 +1076,12 @@ export default function SettingsLayout({
               </div>
             )}
 
-            {/* Generic tabs (for Vehicles, Documents, Integrations) */}
-            {!['Business', 'Appearance', 'Profile', 'Website', 'Financing', 'Communications', 'Security', 'Users & Permissions', 'Help & Guidance'].includes(activeTab) && (
+            {activeTab === 'Integrations' && (
+              <TodoistIntegrationTab />
+            )}
+
+            {/* Generic tabs (for Vehicles, Documents) */}
+            {!['Business', 'Appearance', 'Profile', 'Website', 'Financing', 'Communications', 'Security', 'Users & Permissions', 'Help & Guidance', 'Integrations'].includes(activeTab) && (
               <div className="flex min-h-[460px] flex-col items-center justify-center px-6 text-center">
                 <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-gray-100/80 text-gray-400 dark:bg-white/5 dark:text-muted-foreground dark:border dark:border-white/10">
                   <SettingsPlaceholderIcon activeTab={activeTab} />

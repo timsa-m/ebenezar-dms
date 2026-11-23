@@ -267,6 +267,26 @@ export async function addVehicle(params: AddVehicleParams) {
       }
     }
 
+    // Trigger Todoist & central automation event asynchronously
+    try {
+      const { emitAutomationEvent } = await import('@/lib/automation/outbox');
+      emitAutomationEvent({
+        eventType: 'vehicle.created',
+        entityType: 'vehicle',
+        entityId: data.id,
+        payload: {
+          vehicle: data,
+          sellerName: params.sellerName,
+          purchasePrice: params.purchasePrice,
+          purchaseId,
+        },
+      }).catch((autoErr) => {
+        console.warn('[addVehicle] Automation event dispatch warning:', autoErr);
+      });
+    } catch (importErr) {
+      console.warn('[addVehicle] Could not import automation outbox:', importErr);
+    }
+
     revalidatePath('/admin/inventory');
     revalidatePath('/inventory');
     revalidatePath('/vehicles');
@@ -342,6 +362,19 @@ export async function updateVehicle(id: string, params: Partial<AddVehicleParams
       await (supabase.from('vehicle_purchases' as any) as any)
         .update({ purchase_date: params.purchaseDate })
         .eq('vehicle_id', id);
+    }
+
+    if (params.makeModel || params.registrationNo) {
+      try {
+        const { syncDmsVehicleTitleToTodoist } = await import('@/lib/todoist/dms-sync');
+        await syncDmsVehicleTitleToTodoist(
+          id,
+          data.make_model || params.makeModel || 'Vehicle',
+          data.registration_no || params.registrationNo || 'Pending Reg'
+        );
+      } catch (titleSyncErr) {
+        console.warn('[updateVehicle] Todoist title sync warning:', titleSyncErr);
+      }
     }
 
     revalidatePath('/admin/inventory');

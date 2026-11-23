@@ -28,6 +28,7 @@ import {
 } from '@/src/types/handover.types';
 import { getVehicleHandoverData } from '@/lib/actions/handover.actions';
 import { formatKES } from '@/src/lib/financial-engine';
+import VehicleTodoistSyncCard from './VehicleTodoistSyncCard';
 
 interface HandoverSummaryTabProps {
   vehicle: Vehicle;
@@ -121,6 +122,9 @@ export default function HandoverSummaryTab({
           <ArrowUpRight className="size-3.5 opacity-70" />
         </button>
       </div>
+
+      {/* Todoist Team Workspace Synchronisation */}
+      <VehicleTodoistSyncCard vehicleId={vehicle.id} registrationNo={vehicle.registration_no} />
 
       {/* Critical Management Alert Banners */}
       {openDiscrepancies.length > 0 && (
