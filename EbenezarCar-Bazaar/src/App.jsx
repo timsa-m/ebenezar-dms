@@ -1,9 +1,10 @@
-import React, { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
+import React, { lazy, Suspense, useState, useEffect } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import ScrollToTop from "./components/ui/ScrollToTop";
+import { MobileSearchModal } from "./components/MobileSearchModal";
 
 // Route-level code splitting: each page is only downloaded when first visited
 const Home = lazy(() => import("./pages/Home"));
@@ -22,11 +23,39 @@ const PageLoader = () => (
   </div>
 );
 
+const MOBILE_SEARCH_SEEN_KEY = "ebenezar_mobile_search_seen";
+
 function App() {
+  const location = useLocation();
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+
+  // Open search-first experience once per session on initial mobile landing on "/"
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isMobile = window.innerWidth < 768;
+    const alreadySeen = sessionStorage.getItem(MOBILE_SEARCH_SEEN_KEY) === "1";
+
+    if (isMobile && location.pathname === "/" && !alreadySeen) {
+      sessionStorage.setItem(MOBILE_SEARCH_SEEN_KEY, "1");
+      setIsMobileSearchOpen(true);
+    }
+  }, [location.pathname]);
+
+  const handleCloseMobileSearch = () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem(MOBILE_SEARCH_SEEN_KEY, "1");
+    }
+    setIsMobileSearchOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <ScrollToTop />
-      <Navbar />
+      <Navbar onOpenMobileSearch={() => setIsMobileSearchOpen(true)} />
+      <MobileSearchModal
+        isOpen={isMobileSearchOpen}
+        onClose={handleCloseMobileSearch}
+      />
 
       <main className="flex-grow">
         <Suspense fallback={<PageLoader />}>

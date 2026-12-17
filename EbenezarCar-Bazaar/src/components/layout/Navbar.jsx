@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Search } from 'lucide-react';
 
-const Navbar = () => {
+const Navbar = ({ onOpenMobileSearch }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -76,8 +76,18 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* MOBILE MENU BUTTON */}
-        <div className="md:hidden">
+        {/* MOBILE ACTION BUTTONS */}
+        <div className="md:hidden flex items-center gap-2">
+          {onOpenMobileSearch && (
+            <button
+              type="button"
+              onClick={onOpenMobileSearch}
+              className="inline-flex items-center justify-center rounded-2xl border border-brand-muted/80 p-2 text-slate-600 transition-colors hover:bg-brand-muted/40 hover:text-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent"
+              aria-label="Search vehicles"
+            >
+              <Search size={22} />
+            </button>
+          )}
           <button
             onClick={() => setIsOpen(!isOpen)}
             className="inline-flex items-center justify-center rounded-2xl border border-brand-muted/80 p-2 text-slate-600 transition-colors hover:bg-brand-muted/40 hover:text-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent"

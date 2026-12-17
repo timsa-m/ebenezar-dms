@@ -17,6 +17,7 @@ import {
   parseAddressAndPoBox,
   parseWitness,
   parseSpecialNotes,
+  parseTrackerCharge,
 } from "@/lib/contract-utils";
 
 export async function getContractData(agreementId: string): Promise<ContractData | null> {
@@ -79,14 +80,19 @@ export async function getContractData(agreementId: string): Promise<ContractData
     // 5. Process Payment Conditions
     const salePrice = Number(ag.sale_price) || 0;
     const depositPaid = Number(ag.deposit_paid) || 0;
+    const tracker = parseTrackerCharge(ag.comment);
+    const activeTrackerFee = tracker.includeTracker ? tracker.trackerFee : 0;
     
-    // The contract's payment balance should be the fixed initial balance (vehicle price minus deposit)
+    // The contract's payment balance is vehicle price + active tracker charge minus deposit
     // before any scheduled payments are made, rather than the running balance (ag.balance).
-    const fixedInitialBalance = Math.max(0, salePrice - depositPaid);
+    const fixedInitialBalance = Math.max(0, salePrice + activeTrackerFee - depositPaid);
 
     const payment: ContractPaymentConditions = {
       vehiclePrice: salePrice,
       vehiclePriceWords: formatCurrencyInWords(salePrice),
+      includeTracker: tracker.includeTracker,
+      trackerFee: tracker.trackerFee,
+      trackerFeeWords: formatCurrencyInWords(tracker.trackerFee),
       deposit: depositPaid,
       depositWords: formatCurrencyInWords(depositPaid),
       balance: fixedInitialBalance,
@@ -192,6 +198,8 @@ export async function updateVehicleContractDetails(params: {
   buyerOccupation?: string;
   // Payment conditions
   salePrice?: number;
+  includeTracker?: boolean;
+  trackerFee?: number;
   depositPaid?: number;
   balance?: number;
   // Signatures / Witnesses
@@ -289,8 +297,13 @@ export async function updateVehicleContractDetails(params: {
       if (params.balance !== undefined) {
         agreementUpdate.balance = Number(params.balance) || 0;
       }
+      const appliedTrackerFee = params.includeTracker ? Math.max(0, Number(params.trackerFee) || 0) : 0;
+
       if (params.salePrice !== undefined && params.depositPaid !== undefined) {
-        agreementUpdate.principal_amount = Math.max(0, (Number(params.salePrice) || 0) - (Number(params.depositPaid) || 0));
+        agreementUpdate.principal_amount = Math.max(
+          0,
+          (Number(params.salePrice) || 0) + appliedTrackerFee - (Number(params.depositPaid) || 0)
+        );
       }
 
       const hasWitnessOrNoteParam =
@@ -300,10 +313,14 @@ export async function updateVehicleContractDetails(params: {
         params.buyerWitnessName !== undefined ||
         params.buyerWitnessId !== undefined ||
         params.buyerWitnessPhone !== undefined ||
-        params.specialNotes !== undefined;
+        params.specialNotes !== undefined ||
+        params.includeTracker !== undefined;
 
       if (hasWitnessOrNoteParam) {
         const commentLines: string[] = [];
+        if (params.includeTracker) {
+          commentLines.push(`TRACKER CHARGE: ${appliedTrackerFee}`);
+        }
         if (params.sellerWitnessName?.trim() || params.sellerWitnessId?.trim() || params.sellerWitnessPhone?.trim()) {
           commentLines.push(
             `SELLER WITNESS: ${params.sellerWitnessName?.trim().toUpperCase() || ''} | ID: ${params.sellerWitnessId?.trim().toUpperCase() || ''} | PHONE: ${params.sellerWitnessPhone?.trim() || ''}`

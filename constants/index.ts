@@ -52,6 +52,16 @@ export const sidebarLinks = [
     label: "Legal Documents",
   },
   {
+    imgURL: "/icons/transaction.svg",
+    route: "/kasuku",
+    label: "Kasuku",
+  },
+  {
+    imgURL: "/icons/transaction.svg",
+    route: "/external-sale-agreement",
+    label: "External Sale",
+  },
+  {
     imgURL: "/icons/dollar-circle.svg",
     route: "/expenses",
     label: "Expenses",

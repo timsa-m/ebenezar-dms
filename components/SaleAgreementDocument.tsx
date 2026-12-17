@@ -67,6 +67,10 @@ export default function SaleAgreementDocument({
 
   // Payment Conditions state
   const [vehiclePrice, setVehiclePrice] = useState(contract.payment?.vehiclePrice || 0);
+  const [includeTracker, setIncludeTracker] = useState(
+    Boolean(contract.payment?.includeTracker || (contract.payment?.trackerFee && contract.payment.trackerFee > 0))
+  );
+  const [trackerFee, setTrackerFee] = useState(contract.payment?.trackerFee || 0);
   const [deposit, setDeposit] = useState(contract.payment?.deposit || 0);
   const [balance, setBalance] = useState(contract.payment?.balance || 0);
 
@@ -123,12 +127,27 @@ export default function SaleAgreementDocument({
 
   const handlePriceChange = (val: number) => {
     setVehiclePrice(val);
-    setBalance(Math.max(0, val - deposit));
+    const activeTracker = includeTracker ? trackerFee : 0;
+    setBalance(Math.max(0, val + activeTracker - deposit));
   };
 
   const handleDepositChange = (val: number) => {
     setDeposit(val);
-    setBalance(Math.max(0, vehiclePrice - val));
+    const activeTracker = includeTracker ? trackerFee : 0;
+    setBalance(Math.max(0, vehiclePrice + activeTracker - val));
+  };
+
+  const handleToggleTracker = (checked: boolean) => {
+    setIncludeTracker(checked);
+    const activeTracker = checked ? trackerFee : 0;
+    setBalance(Math.max(0, vehiclePrice + activeTracker - deposit));
+  };
+
+  const handleTrackerFeeChange = (val: number) => {
+    const clean = Math.max(0, val);
+    setTrackerFee(clean);
+    const activeTracker = includeTracker ? clean : 0;
+    setBalance(Math.max(0, vehiclePrice + activeTracker - deposit));
   };
 
   const handlePrint = () => window.print();
@@ -153,6 +172,8 @@ export default function SaleAgreementDocument({
         buyerPoBox: poBox,
         buyerOccupation: occupation,
         salePrice: vehiclePrice,
+        includeTracker,
+        trackerFee: includeTracker ? trackerFee : 0,
         depositPaid: deposit,
         balance,
         sellerName,
@@ -459,6 +480,50 @@ export default function SaleAgreementDocument({
                     )}
                   </div>
                 </div>
+
+                {/* Tracker / Additional Charges */}
+                {(includeTracker || isEditing) && (
+                  <div className="flex items-baseline min-w-0">
+                    <span className="font-bold text-black shrink-0 w-36">ADD. CHARGES</span>
+                    <span className="font-bold text-black mx-1">:</span>
+                    <div className="flex-1 min-w-0 pl-1">
+                      {isEditing ? (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="inline-flex items-center gap-1.5 text-xs font-bold text-black cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={includeTracker}
+                              onChange={(e) => handleToggleTracker(e.target.checked)}
+                              className="size-3.5 accent-blue-600 cursor-pointer"
+                            />
+                            <span>CAR TRACKER</span>
+                          </label>
+                          {includeTracker && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-xs">KSH</span>
+                              <input
+                                type="number"
+                                min={0}
+                                value={trackerFee || ''}
+                                onChange={(e) => handleTrackerFeeChange(Number(e.target.value) || 0)}
+                                placeholder="Tracker fee"
+                                className="w-32 border border-blue-500 rounded px-1.5 py-0.5 text-xs font-bold"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="font-bold text-black">
+                          KSH {moneyWithDecimals(trackerFee)}{' '}
+                          <span className="font-semibold uppercase">[CAR TRACKER]</span>{' '}
+                          <span className="font-normal italic uppercase">
+                            {moneyInWords(trackerFee)}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Deposit */}
                 <div className="flex items-baseline min-w-0">

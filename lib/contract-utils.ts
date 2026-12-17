@@ -25,6 +25,9 @@ export interface ContractBuyerDetails {
 export interface ContractPaymentConditions {
   vehiclePrice: number;
   vehiclePriceWords: string;
+  includeTracker?: boolean;
+  trackerFee?: number;
+  trackerFeeWords?: string;
   deposit: number;
   depositWords: string;
   balance: number;
@@ -222,13 +225,28 @@ export function parseGuarantor(comment: string | null | undefined): { name: stri
   return parseWitness(comment, "GUARANTOR");
 }
 
+export function parseTrackerCharge(
+  comment: string | null | undefined
+): { includeTracker: boolean; trackerFee: number } {
+  if (!comment) return { includeTracker: false, trackerFee: 0 };
+  const lines = comment.split(/[\r\n]+/);
+  for (const line of lines) {
+    const match = line.trim().match(/^TRACKER\s*CHARGE\s*:\s*([0-9.,]+)/i);
+    if (match) {
+      const fee = Number(match[1].replace(/,/g, '')) || 0;
+      return { includeTracker: true, trackerFee: Math.max(0, fee) };
+    }
+  }
+  return { includeTracker: false, trackerFee: 0 };
+}
+
 export function parseSpecialNotes(comment: string | null | undefined): string {
   if (!comment) return "";
   const lines = comment.split(/[\r\n]+/);
   const noteLines = lines.filter((line) => {
     const trimmed = line.trim();
     if (!trimmed) return false;
-    return !/(?:SELLER\s*WITNESS|GUARANTOR|BUYER\s*WITNESS)/i.test(trimmed);
+    return !/(?:SELLER\s*WITNESS|GUARANTOR|BUYER\s*WITNESS|^TRACKER\s*CHARGE\s*:)/i.test(trimmed);
   });
   return noteLines.join("\n").trim();
 }

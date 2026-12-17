@@ -3,6 +3,8 @@ import HeaderBox from '@/components/HeaderBox';
 import Link from 'next/link';
 import {
   FileText,
+  FileCheck2,
+  ScrollText,
   Gavel,
   FileSpreadsheet,
   ArrowRight,
@@ -61,6 +63,20 @@ function DocumentCard({
 }
 
 const PRE_SALE_DOCS: DocumentCardProps[] = [
+  {
+    title: 'External Sale Agreement',
+    description: 'Generate a plain motor vehicle sale agreement between external parties with no company logo, letterhead, or watermark.',
+    icon: ScrollText,
+    href: '/external-sale-agreement',
+    badge: 'Unbranded',
+    badgeVariant: 'default',
+  },
+  {
+    title: 'Kasuku — Purchase Agreement',
+    description: 'Interactive motor vehicle purchase agreement builder with live A4 preview and inventory lookup.',
+    icon: FileCheck2,
+    href: '/kasuku',
+  },
   {
     title: 'Proforma Invoice',
     description: 'Generate a preliminary bill of sale sent to buyers in advance of a vehicle delivery.',
